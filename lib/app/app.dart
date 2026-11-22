@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,12 +13,18 @@ import 'router.dart';
 import '../features/announcements/announcements_page.dart';
 import '../features/attendance/attendance_page.dart';
 import '../features/auth/login_page.dart';
+import '../features/course_search/course_detail_page.dart';
+import '../features/course_search/course_search_page.dart';
 import '../features/course_selection/course_selection_page.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/grades/grades_page.dart';
+import '../features/layout/layout_settings_page.dart';
+import '../features/learning_alert/learning_alert_page.dart';
 import '../features/leave/leave_application_page.dart';
 import '../features/more/more_page.dart';
+import '../features/portal/portal_page.dart';
 import '../features/profile/profile_page.dart';
+import '../features/reward/reward_punish_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/shell/main_shell.dart';
 import '../features/timetable/timetable_page.dart';
@@ -84,22 +91,95 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: kRouteMore, builder: (_, _) => const MorePage()),
             ],
           ),
+          // 以下分頁預設不放進底部導覽，使用者可在設定中自行加入。
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteAttendance,
+                builder: (_, _) => const AttendancePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteCourseSelection,
+                builder: (_, _) => const CourseSelectionPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteLeaveApplication,
+                builder: (_, _) => const LeaveApplicationPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteProfile,
+                builder: (_, _) => const ProfilePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteCourseSearch,
+                builder: (_, _) => const CourseSearchPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteSettings,
+                builder: (_, _) => const SettingsPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteRewardPunish,
+                builder: (_, _) => const RewardPunishPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteLearningAlert,
+                builder: (_, _) => const LearningAlertPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRoutePortal,
+                builder: (_, _) => const PortalPage(),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
-        path: kRouteCourseSelection,
-        builder: (_, _) => const CourseSelectionPage(),
+        path: kRouteCourseDetail,
+        builder: (_, state) => CourseDetailPage(
+          openId: state.uri.queryParameters['openId'] ?? '',
+          title: state.uri.queryParameters['title'] ?? '',
+          code: state.uri.queryParameters['code'] ?? '',
+          teacher: state.uri.queryParameters['teacher'] ?? '',
+          className: state.uri.queryParameters['class'] ?? '',
+        ),
       ),
       GoRoute(
-        path: kRouteAttendance,
-        builder: (_, _) => const AttendancePage(),
+        path: kRouteLayoutSettings,
+        builder: (_, _) => const LayoutSettingsPage(),
       ),
-      GoRoute(
-        path: kRouteLeaveApplication,
-        builder: (_, _) => const LeaveApplicationPage(),
-      ),
-      GoRoute(path: kRouteProfile, builder: (_, _) => const ProfilePage()),
-      GoRoute(path: kRouteSettings, builder: (_, _) => const SettingsPage()),
     ],
   );
 });
@@ -113,6 +193,24 @@ class NptuCampusApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'NPTU 校務系統',
       debugShowCheckedModeBanner: false,
+      // 日期選擇器等 Material 內建文字使用繁體中文（台灣）。
+      locale: const Locale.fromSubtags(
+        languageCode: 'zh',
+        scriptCode: 'Hant',
+        countryCode: 'TW',
+      ),
+      supportedLocales: const [
+        Locale.fromSubtags(
+          languageCode: 'zh',
+          scriptCode: 'Hant',
+          countryCode: 'TW',
+        ),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       routerConfig: ref.watch(routerProvider),
       themeMode: themeMode,
       theme: buildLightTheme(),

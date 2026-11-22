@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../features/announcements/announcements_page.dart';
 import '../features/attendance/attendance_page.dart';
 import '../features/auth/login_page.dart';
+import '../features/course_search/course_search_page.dart';
 import '../features/course_selection/course_selection_page.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/grades/grades_page.dart';
@@ -26,10 +27,16 @@ const String kRouteGrades = '/grades';
 const String kRouteAnnouncements = '/announcements';
 const String kRouteMore = '/more';
 const String kRouteCourseSelection = '/course-selection';
+const String kRouteCourseSearch = '/course-search';
+const String kRouteCourseDetail = '/course-detail';
 const String kRouteAttendance = '/attendance';
 const String kRouteLeaveApplication = '/leave-application';
 const String kRouteProfile = '/profile';
 const String kRouteSettings = '/settings';
+const String kRouteLayoutSettings = '/layout-settings';
+const String kRouteRewardPunish = '/reward-punish';
+const String kRouteLearningAlert = '/learning-alert';
+const String kRoutePortal = '/portal';
 
 /// 建立路由（登入狀態 getter 用於 redirect）。
 GoRouter buildRouter({required bool Function() isLoggedIn}) {
@@ -92,6 +99,10 @@ GoRouter buildRouter({required bool Function() isLoggedIn}) {
       GoRoute(
         path: kRouteCourseSelection,
         builder: (_, _) => const CourseSelectionPage(),
+      ),
+      GoRoute(
+        path: kRouteCourseSearch,
+        builder: (_, _) => const CourseSearchPage(),
       ),
       GoRoute(
         path: kRouteAttendance,

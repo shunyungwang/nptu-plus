@@ -46,4 +46,31 @@ class AppConstants {
 
   /// 登入頁正常渲染大小 ≈23 KB。
   static const int loginPageBytes = 23387;
+
+  // ---- RWD 校務 API（rwdapp.nptu.edu.tw，學校行動版 WebApp 同一套）----
+  /// WebApp 入口（同時是 API 的 Origin／Referer）。
+  static const String rwdBaseUrl = 'https://rwdapp.nptu.edu.tw';
+
+  /// JSON API 根路徑。
+  static const String rwdApiBaseUrl = 'https://rwdapp.nptu.edu.tw/api';
+
+  /// 登入成功後核發的 Express session cookie。
+  static const String rwdSessionCookie = 'connect.sid';
+
+  /// 學校公開網站主機（公告連結可能是相對路徑）。
+  static const String publicSiteHost = 'https://www.nptu.edu.tw';
+
+  /// 對外公開的公告網站總覽（RWD API 沒有公告資料，改由 App 爬取）。
+  static const String publicNewsUrl =
+      'https://www.nptu.edu.tw/'
+      'p/422-1000-1044.php?Lang=zh-tw';
+
+  /// 公告列表第 [page] 頁（第 1 頁是 `-1044.php`，其餘為 `-1044-N.php`）。
+  static String publicNewsUrlForPage(int page, {String categoryId = '1044'}) {
+    if (page <= 1) {
+      return 'https://www.nptu.edu.tw/p/422-1000-$categoryId.php?Lang=zh-tw';
+    }
+    return 'https://www.nptu.edu.tw/p/422-1000-$categoryId-$page.php'
+        '?Lang=zh-tw';
+  }
 }

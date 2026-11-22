@@ -8,12 +8,19 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/utils/course_format.dart';
 import '../../core/utils/period_format.dart';
 import '../../core/widgets/app_surfaces.dart';
+import '../layout/layout_catalog.dart';
+import '../layout/layout_preferences.dart';
 import '../student_data_providers.dart';
 
 class DashboardPage extends ConsumerWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({super.key, this.now});
+
+  /// 固定「今天」用；正式執行時為 null，代表取系統時間。
+  /// 截圖測試需要固定日期，否則畫面會隨執行時間變動。
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,8 +28,12 @@ class DashboardPage extends ConsumerWidget {
     final courses = ref.watch(coursesProvider);
     final announcements = ref.watch(announcementsProvider);
     final profile = ref.watch(profileProvider);
-    final now = DateTime.now();
+    final now = this.now ?? DateTime.now();
     final weekday = now.weekday;
+    final quickActions = [
+      for (final id in ref.watch(quickActionsProvider))
+        if (destinationById(id) != null) destinationById(id)!,
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -31,12 +42,12 @@ class DashboardPage extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.person_outline),
             tooltip: '個人資料',
-            onPressed: () => context.push(kRouteProfile),
+            onPressed: () => context.go(kRouteProfile),
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: '設定',
-            onPressed: () => context.push(kRouteSettings),
+            onPressed: () => context.go(kRouteSettings),
           ),
           const SizedBox(width: AppSpacing.xs),
         ],
@@ -69,11 +80,7 @@ class DashboardPage extends ConsumerWidget {
             Text(_dateLabel(now), style: theme.textTheme.bodySmall),
 
             const SizedBox(height: AppDimensions.sectionGap),
-            AppSectionHeader(
-              title: '今日課程',
-              actionLabel: '課表',
-              onAction: () => context.go(kRouteTimetable),
-            ),
+            const AppSectionHeader(title: '今日課程'),
             courses.when(
               loading: () => const AppCard(
                 child: SizedBox(
@@ -164,39 +171,48 @@ class DashboardPage extends ConsumerWidget {
 
             const SizedBox(height: AppDimensions.sectionGap),
             const AppSectionHeader(title: '常用功能'),
-            AppCard(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                children: [
-                  _QuickAction(
-                    icon: Icons.event_available_outlined,
-                    label: '出缺勤',
-                    onTap: () => context.push(kRouteAttendance),
+            if (quickActions.isEmpty)
+              AppCard(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Text(
+                    '尚未選擇常用功能，可到「設定 → 導覽列與常用功能」加入。',
+                    style: theme.textTheme.bodySmall,
                   ),
-                  _QuickAction(
-                    icon: Icons.class_outlined,
-                    label: '選課',
-                    onTap: () => context.push(kRouteCourseSelection),
-                  ),
-                  _QuickAction(
-                    icon: Icons.event_busy_outlined,
-                    label: '請假',
-                    onTap: () => context.push(kRouteLeaveApplication),
-                  ),
-                  _QuickAction(
-                    icon: Icons.badge_outlined,
-                    label: '個人',
-                    onTap: () => context.push(kRouteProfile),
-                  ),
-                ],
+                ),
+              )
+            else
+              AppCard(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Column(
+                  children: [
+                    for (final row in _chunk(quickActions, 4))
+                      Row(
+                        children: [
+                          for (final item in row)
+                            _QuickAction(
+                              icon: item.icon,
+                              label: item.tileLabel,
+                              onTap: () => context.go(item.route),
+                            ),
+                          for (var index = row.length; index < 4; index++)
+                            const Spacer(),
+                        ],
+                      ),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
     );
   }
 }
+
+List<List<T>> _chunk<T>(List<T> items, int size) => [
+  for (var start = 0; start < items.length; start += size)
+    items.sublist(start, (start + size).clamp(0, items.length)),
+];
 
 String _greeting(DateTime now) {
   if (now.hour < 12) return '早安';
@@ -220,7 +236,7 @@ class _CourseRow extends StatelessWidget {
     final period = (course['period'] ?? '').trim();
     final details = [
       course['room'],
-      course['teacher'],
+      cleanTeacherName(course['teacher'] ?? ''),
     ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(

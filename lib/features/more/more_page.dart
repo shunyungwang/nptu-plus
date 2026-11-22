@@ -32,6 +32,13 @@ class MorePage extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 _Entry(
+                  icon: Icons.search,
+                  title: '課程查詢',
+                  subtitle: '依科目或教師搜尋全校開課',
+                  route: kRouteCourseSearch,
+                ),
+                const Divider(height: 1),
+                _Entry(
                   icon: Icons.event_available_outlined,
                   title: '出缺勤',
                   subtitle: '曠課與請假紀錄',
@@ -54,6 +61,20 @@ class MorePage extends StatelessWidget {
             child: Column(
               children: [
                 _Entry(
+                  icon: Icons.military_tech_outlined,
+                  title: '個人獎懲',
+                  subtitle: '獎勵與懲處紀錄',
+                  route: kRouteRewardPunish,
+                ),
+                const Divider(height: 1),
+                _Entry(
+                  icon: Icons.notification_important_outlined,
+                  title: '學習預警',
+                  subtitle: '課程預警與輔導紀錄',
+                  route: kRouteLearningAlert,
+                ),
+                const Divider(height: 1),
+                _Entry(
                   icon: Icons.badge_outlined,
                   title: '個人資料',
                   subtitle: '學籍與聯絡資訊',
@@ -65,6 +86,21 @@ class MorePage extends StatelessWidget {
                   title: '設定',
                   subtitle: '外觀、帳號與版本',
                   route: kRouteSettings,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppDimensions.sectionGap),
+          const AppSectionHeader(title: '系統'),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Column(
+              children: [
+                _Entry(
+                  icon: Icons.language_outlined,
+                  title: '校務資訊系統',
+                  subtitle: '輸入驗證碼即可登入',
+                  route: kRoutePortal,
                 ),
               ],
             ),
@@ -103,7 +139,8 @@ class _Entry extends StatelessWidget {
         size: AppDimensions.iconSmall,
         color: theme.colorScheme.outline,
       ),
-      onTap: () => context.push(route),
+      // 這些功能都是底部導覽的分支，用 go 切換才會保留分頁狀態。
+      onTap: () => context.go(route),
     );
   }
 }

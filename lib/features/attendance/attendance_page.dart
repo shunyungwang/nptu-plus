@@ -1,12 +1,33 @@
-/// Attendance and leave history from B0105S.
+/// 出缺勤：對齊校方 WebApp（`/stu/absence`）。
+///
+/// 上方學期選單，下面兩個頁籤：
+/// - 曠課請假紀錄：可依核定狀態篩選，顯示日期、節次、課程、教師、登錄者、原因
+/// - 課程缺曠統計：科目總時數 / 缺曠 / 請假與扣考
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/app_picker.dart';
 import '../../core/widgets/app_surfaces.dart';
+import '../../domain/entities/attendance_overview.dart';
+import '../../domain/entities/semester_table.dart';
 import '../student_data_providers.dart';
+
+/// 核定狀態篩選（鍵值對應校方 `CHECK_M`；`all` 表示全部、`null` 表示未核定）。
+const List<(String, String)> _statusFilters = [
+  ('all', '全部'),
+  ('null', '未核定'),
+  ('0', '導師已審'),
+  ('1', '已核定'),
+  ('3', '導師未審'),
+  ('4', '不通過'),
+  ('5', '導師三日未審'),
+  ('6', '生輔組長已審'),
+  ('7', '團體公假'),
+];
 
 class AttendancePage extends ConsumerStatefulWidget {
   const AttendancePage({super.key});
@@ -17,282 +38,361 @@ class AttendancePage extends ConsumerStatefulWidget {
 
 class _AttendancePageState extends ConsumerState<AttendancePage> {
   String? _semester;
+  int _tab = 0;
+  String _status = 'all';
+
+  void _reload() => ref.invalidate(attendanceProvider(_semester));
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final data = ref.watch(attendanceProvider(_semester));
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('出缺勤'),
         actions: [
           IconButton(
-            onPressed: () => ref.invalidate(attendanceProvider(_semester)),
+            onPressed: _reload,
             icon: const Icon(Icons.refresh),
             tooltip: '重新載入',
           ),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: data.when(
         loading: () => const AppLoadingView(message: '正在載入出缺勤'),
-        error: (_, _) => AppErrorView(
-          message: '出缺勤資料載入失敗',
-          onRetry: () => ref.invalidate(attendanceProvider(_semester)),
+        error: (error, _) => AppErrorView(message: '$error', onRetry: _reload),
+        data: (overview) => _buildBody(context, overview),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, AttendanceOverview overview) {
+    final theme = Theme.of(context);
+    final semester = _semester ?? overview.selected;
+    final records = _status == 'all'
+        ? overview.records
+        : overview.records.where((record) => record.statusKey == _status);
+
+    return ListView(
+      padding: AppDimensions.pageInsets,
+      children: [
+        if (overview.semesters.isNotEmpty)
+          _SemesterSelector(
+            semesters: overview.semesters,
+            value: semester,
+            onChanged: (value) {
+              setState(() {
+                _semester = value;
+                _status = 'all';
+              });
+            },
+          ),
+        if (overview.semesters.isNotEmpty) const SizedBox(height: AppSpacing.m),
+        _TabSelector(
+          value: _tab,
+          onChanged: (value) => setState(() => _tab = value),
         ),
-        data: (result) {
-          final selectedSemester = _semester ?? result.selected;
-          final attendanceGroups = _groupAttendanceRows(
-            result.headers,
-            result.rows,
-          );
-          return Column(
+        const SizedBox(height: AppSpacing.m),
+        if (_tab == 0)
+          ..._buildRecords(context, records)
+        else
+          ..._buildStats(context, overview),
+        const SizedBox(height: AppDimensions.sectionGap),
+        Center(child: Text('紀錄以校務系統公告為準', style: theme.textTheme.bodySmall)),
+      ],
+    );
+  }
+
+  List<Widget> _buildRecords(
+    BuildContext context,
+    Iterable<AbsenceRecord> records,
+  ) {
+    final list = records.toList();
+    return [
+      Wrap(
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: [
+          for (final (key, label) in _statusFilters)
+            ChoiceChip(
+              label: Text(label),
+              selected: _status == key,
+              onSelected: (_) => setState(() => _status = key),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.m),
+      AppSectionHeader(
+        title: '曠課請假紀錄',
+        caption: list.isEmpty ? null : '${list.length} 筆',
+      ),
+      if (list.isEmpty)
+        const AppCard(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          child: AppEmptyView(
+            icon: Icons.event_available_outlined,
+            title: '此學期沒有符合條件的紀錄',
+          ),
+        )
+      else
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(
             children: [
-              if (result.semesters.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.l,
-                    AppSpacing.s,
-                    AppSpacing.l,
-                    0,
-                  ),
-                  child: DropdownButtonFormField<String>(
-                    value:
-                        result.semesters.any((s) => s.value == selectedSemester)
-                        ? selectedSemester
-                        : result.semesters.first.value,
-                    decoration: const InputDecoration(
-                      labelText: '學期',
-                      prefixIcon: Icon(Icons.calendar_month_outlined),
-                    ),
-                    items: result.semesters
-                        .map(
-                          (semester) => DropdownMenuItem(
-                            value: semester.value,
-                            child: Text(semester.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) => setState(() => _semester = value),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.l,
-                  AppSpacing.m,
-                  AppSpacing.l,
-                  AppSpacing.s,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text('紀錄明細', style: theme.textTheme.titleMedium),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.m,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Text(
-                        '${result.rows.length} 筆',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.onSecondaryContainer,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: result.rows.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.xl),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.event_available_outlined,
-                                size: 48,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(height: AppSpacing.m),
-                              Text(
-                                '這個學期沒有缺曠或請假紀錄',
-                                style: theme.textTheme.bodyLarge,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.l,
-                          AppSpacing.s,
-                          AppSpacing.l,
-                          AppSpacing.xl,
-                        ),
-                        itemCount: attendanceGroups.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.s),
-                        itemBuilder: (context, index) {
-                          final group = attendanceGroups[index];
-                          return _AttendanceDayGroup(
-                            title: group.date,
-                            headers: result.headers,
-                            records: group.rows,
-                          );
-                        },
-                      ),
-              ),
+              for (var index = 0; index < list.length; index++) ...[
+                if (index > 0) const Divider(height: 1),
+                _RecordRow(record: list[index]),
+              ],
             ],
-          );
-        },
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _buildStats(BuildContext context, AttendanceOverview overview) {
+    final stats = overview.stats;
+    final absent = stats.fold<double>(0, (sum, s) => sum + s.absentValue);
+    final leave = stats.fold<double>(0, (sum, s) => sum + s.leaveValue);
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: _SummaryTile(
+              label: '缺曠時數',
+              value: _hours(absent),
+              icon: Icons.person_off_outlined,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s),
+          Expanded(
+            child: _SummaryTile(
+              label: '請假時數',
+              value: _hours(leave),
+              icon: Icons.event_busy_outlined,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.m),
+      AppSectionHeader(
+        title: '課程缺曠統計',
+        caption: stats.isEmpty ? null : '${stats.length} 門',
+      ),
+      if (stats.isEmpty)
+        const AppCard(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          child: AppEmptyView(
+            icon: Icons.event_note_outlined,
+            title: '此學期沒有缺曠統計',
+          ),
+        )
+      else
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(
+            children: [
+              for (var index = 0; index < stats.length; index++) ...[
+                if (index > 0) const Divider(height: 1),
+                _StatRow(stat: stats[index]),
+              ],
+            ],
+          ),
+        ),
+    ];
+  }
+
+  String _hours(double value) =>
+      value == value.roundToDouble() ? '${value.toInt()}' : '$value';
+}
+
+class _SemesterSelector extends StatelessWidget {
+  const _SemesterSelector({
+    required this.semesters,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final List<SemesterOption> semesters;
+  final String value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      // 輸入框下方自帶約 6dp 空白，底部內距減掉這段讓上下對稱。
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.cardPadding,
+        AppDimensions.cardPadding,
+        AppDimensions.cardPadding,
+        AppDimensions.cardPadding - 6,
+      ),
+      child: AppPickerField<String>(
+        label: '學期',
+        options: [
+          for (final option in semesters)
+            AppPickerOption(option.value, option.label),
+        ],
+        value: value,
+        onChanged: onChanged,
       ),
     );
   }
 }
 
-class _DatedAttendanceRows {
-  const _DatedAttendanceRows(this.date, this.rows);
-  final String date;
-  final List<List<String>> rows;
+class _TabSelector extends StatelessWidget {
+  const _TabSelector({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<int>(
+      segments: const [
+        ButtonSegment(value: 0, label: Text('曠課請假紀錄')),
+        ButtonSegment(value: 1, label: Text('課程缺曠統計')),
+      ],
+      selected: {value},
+      showSelectedIcon: false,
+      onSelectionChanged: (selection) => onChanged(selection.first),
+    );
+  }
 }
 
-List<_DatedAttendanceRows> _groupAttendanceRows(
-  List<String> headers,
-  List<List<String>> rows,
-) {
-  final groups = <String, List<List<String>>>{};
-  final dateIndices = <int>[
-    for (var index = 0; index < headers.length; index++)
-      if (RegExp(r'日期|出缺勤日|發生日').hasMatch(headers[index])) index,
-  ];
-  final yearIndex = headers.indexWhere(
-    (header) => RegExp(r'^(日期?年|年份|年)$').hasMatch(header.trim()),
-  );
-  final monthIndex = headers.indexWhere(
-    (header) => RegExp(r'^(日期?月|月份|月)$').hasMatch(header.trim()),
-  );
-  final dayIndex = headers.indexWhere(
-    (header) => RegExp(r'^(日期?日|日)$').hasMatch(header.trim()),
-  );
-
-  for (final row in rows) {
-    String? date;
-    for (final index in dateIndices) {
-      if (index >= row.length || row[index].trim().isEmpty) continue;
-      final rawDate = row[index].trim();
-      date = _extractAttendanceDate(rawDate) ?? rawDate;
-      break;
-    }
-
-    if (date == null &&
-        yearIndex >= 0 &&
-        monthIndex >= 0 &&
-        dayIndex >= 0 &&
-        yearIndex < row.length &&
-        monthIndex < row.length &&
-        dayIndex < row.length) {
-      final year = row[yearIndex].trim();
-      final month = row[monthIndex].trim();
-      final day = row[dayIndex].trim();
-      if (year.isNotEmpty && month.isNotEmpty && day.isNotEmpty) {
-        date = '$year/$month/$day';
-      }
-    }
-
-    // B0105S's live table places the date in its first data column even when
-    // the response omits the header cells. Do not scan unrelated cells.
-    if (date == null && dateIndices.isEmpty && row.isNotEmpty) {
-      final firstColumn = row.first.trim();
-      if (firstColumn.isNotEmpty) {
-        date = _extractAttendanceDate(firstColumn) ?? firstColumn;
-      }
-    }
-
-    final groupName = date ?? '未標示日期';
-    (groups[groupName] ??= []).add(row);
-  }
-  return groups.entries
-      .map((entry) => _DatedAttendanceRows(entry.key, entry.value))
-      .toList();
-}
-
-String? _extractAttendanceDate(String value) {
-  final normalized = value.replaceAll(RegExp(r'\s+'), '');
-  final separated = RegExp(
-    r'(?<!\d)(\d{2,4})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{1,2})(?!\d)',
-  ).firstMatch(normalized);
-  if (separated != null) {
-    return '${separated.group(1)}/${separated.group(2)!.padLeft(2, '0')}/${separated.group(3)!.padLeft(2, '0')}';
-  }
-
-  final chinese = RegExp(r'(?<!\d)(\d{2,4})年(\d{1,2})月(\d{1,2})日?')
-      .firstMatch(normalized);
-  if (chinese != null) {
-    return '${chinese.group(1)}/${chinese.group(2)!.padLeft(2, '0')}/${chinese.group(3)!.padLeft(2, '0')}';
-  }
-
-  final compact = RegExp(r'(?<!\d)(\d{7,8})(?!\d)').firstMatch(normalized);
-  if (compact != null) {
-    final digits = compact.group(1)!;
-    final yearLength = digits.length == 7 ? 3 : 4;
-    final year = digits.substring(0, yearLength);
-    final month = digits.substring(yearLength, yearLength + 2);
-    final day = digits.substring(yearLength + 2);
-    final monthNumber = int.tryParse(month) ?? 0;
-    final dayNumber = int.tryParse(day) ?? 0;
-    if (monthNumber >= 1 &&
-        monthNumber <= 12 &&
-        dayNumber >= 1 &&
-        dayNumber <= 31) {
-      return '$year/$month/$day';
-    }
-  }
-  return null;
-}
-
-class _AttendanceDayGroup extends StatelessWidget {
-  const _AttendanceDayGroup({
-    required this.title,
-    required this.headers,
-    required this.records,
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({
+    required this.label,
+    required this.value,
+    required this.icon,
   });
 
-  final String title;
-  final List<String> headers;
-  final List<List<String>> records;
+  final String label;
+  final String value;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-        childrenPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          0,
-          AppSpacing.m,
-          AppSpacing.m,
-        ),
-        leading: Icon(
-          Icons.calendar_today_outlined,
-          color: theme.colorScheme.primary,
-          size: 20,
-        ),
-        title: Text(title, style: theme.textTheme.titleSmall),
-        subtitle: Text('${records.length} 筆紀錄'),
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.cardPadding,
+        vertical: AppSpacing.m,
+      ),
+      child: Row(
         children: [
-          for (var index = 0; index < records.length; index++) ...[
-            if (index > 0) const SizedBox(height: AppSpacing.s),
-            _AttendanceRecordCard(headers: headers, values: records[index]),
+          Icon(icon, size: AppDimensions.iconMedium),
+          const SizedBox(width: AppSpacing.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: theme.textTheme.bodySmall),
+                Text(
+                  '$value 小時',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 一筆曠課或請假紀錄。
+class _RecordRow extends StatelessWidget {
+  const _RecordRow({required this.record});
+
+  final AbsenceRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lessons = record.lessons
+        .split(',')
+        .map((token) => token.trim())
+        .where((token) => token.isNotEmpty)
+        .toList();
+    final meta = [
+      if (record.teacher.isNotEmpty) record.teacher,
+      if (record.submitter.isNotEmpty) '登錄者 ${record.submitter}',
+    ].join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.cardPadding,
+        vertical: AppSpacing.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  record.date.isEmpty ? '—' : record.date,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              _StatusBadge(record: record),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              if (record.isAbsence)
+                _Tag(
+                  label: record.absenceLabel.isEmpty
+                      ? '曠課'
+                      : record.absenceLabel,
+                  color: theme.colorScheme.errorContainer,
+                  textColor: theme.colorScheme.onErrorContainer,
+                )
+              else if (record.type.isNotEmpty)
+                _Tag(
+                  label: record.type,
+                  color: theme.colorScheme.secondaryContainer,
+                  textColor: theme.colorScheme.onSecondaryContainer,
+                ),
+              if (lessons.isNotEmpty) ...[
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    '第 ${lessons.join('、')} 節',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (record.subject.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              record.subject,
+              style: theme.textTheme.bodyMedium,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+          if (record.reason.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              record.reason,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+          if (meta.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(meta, style: theme.textTheme.bodySmall),
           ],
         ],
       ),
@@ -300,203 +400,111 @@ class _AttendanceDayGroup extends StatelessWidget {
   }
 }
 
-class _AttendanceRecordCard extends StatelessWidget {
-  const _AttendanceRecordCard({required this.headers, required this.values});
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.record});
 
-  final List<String> headers;
-  final List<String> values;
+  final AbsenceRecord record;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final entries = <({String label, String value})>[];
-    for (var index = 0; index < values.length; index++) {
-      final value = values[index].trim();
-      if (value.isEmpty) continue;
-      final label = index < headers.length && headers[index].trim().isNotEmpty
-          ? headers[index].trim()
-          : '資料${index + 1}';
-      entries.add((label: label, value: value));
-    }
-
-    if (entries.isEmpty) return const SizedBox.shrink();
-
-    final dateIndex = entries.indexWhere(
-      (entry) => RegExp(r'日期|出缺勤日|發生日').hasMatch(entry.label),
-    );
-    final periodIndices = <int>{
-      for (var index = 0; index < entries.length; index++)
-        if (RegExp(r'節次|節數|課節').hasMatch(entries[index].label)) index,
+    final (background, foreground) = switch (record.statusKey) {
+      '1' || '0' => (
+        theme.colorScheme.primaryContainer,
+        theme.colorScheme.onPrimaryContainer,
+      ),
+      '4' => (
+        theme.colorScheme.errorContainer,
+        theme.colorScheme.onErrorContainer,
+      ),
+      _ => (
+        theme.colorScheme.tertiaryContainer,
+        theme.colorScheme.onTertiaryContainer,
+      ),
     };
-    var titleIndex = entries.indexWhere(
-      (entry) =>
-          entry.label.contains('假別') ||
-          entry.label.contains('類別') ||
-          entry.label.contains('項目'),
-    );
-    if (titleIndex < 0) {
-      titleIndex = entries.indexWhere((entry) {
-        final index = entries.indexOf(entry);
-        return index != dateIndex && !periodIndices.contains(index);
-      });
-    }
-    final primary = entries[titleIndex >= 0 ? titleIndex : 0];
-    final tagIndex = entries.indexWhere(
-      (entry) => entry.label.contains('狀態') || entry.label.contains('假別'),
-    );
-    final tag = tagIndex >= 0 && tagIndex != titleIndex
-        ? entries[tagIndex]
-        : null;
-    final details = <({String label, String value})>[];
-    for (var index = 0; index < entries.length; index++) {
-      if (index == titleIndex ||
-          index == tagIndex ||
-          index == dateIndex ||
-          periodIndices.contains(index)) {
-        continue;
-      }
-      details.add(entries[index]);
-    }
-    final periodEntries = [for (final index in periodIndices) entries[index]];
+    final label = record.status.isEmpty ? '未核定' : record.status;
+    return _Tag(label: label, color: background, textColor: foreground);
+  }
+}
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    Icons.event_note_outlined,
-                    color: theme.colorScheme.onPrimaryContainer,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(primary.value, style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 2),
-                      Text(
-                        primary.label,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (tag != null)
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.s,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.tertiaryContainer,
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Text(
-                        tag.value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onTertiaryContainer,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            if (periodEntries.isNotEmpty || details.isNotEmpty) ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.s),
-                child: Divider(height: 1),
-              ),
-              for (final entry in periodEntries) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text(
-                    entry.label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: _periodTokens(entry.value)
-                      .map(
-                        (period) => Chip(
-                          label: Text(period),
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          padding: EdgeInsets.zero,
-                          labelPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.s,
-                          ),
-                          backgroundColor: theme.colorScheme.secondaryContainer,
-                          labelStyle: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSecondaryContainer,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
-              for (final entry in details)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 76,
-                        child: Text(
-                          entry.label,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          entry.value,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ],
-        ),
+class _Tag extends StatelessWidget {
+  const _Tag({
+    required this.label,
+    required this.color,
+    required this.textColor,
+  });
+
+  final String label;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(color: textColor),
       ),
     );
   }
 }
 
-List<String> _periodTokens(String value) {
-  final tokens = value
-      .split(RegExp(r'[,，、;；\s]+'))
-      .map((token) => token.trim())
-      .where((token) => token.isNotEmpty)
-      .toList();
-  return tokens.isEmpty ? [value] : tokens;
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.stat});
+
+  final CourseAbsenceStat stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.cardPadding,
+        vertical: AppSpacing.m,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  stat.subject,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '總時數 ${stat.totalHours} · 缺曠 ${stat.absentHours} · '
+                  '請假 ${stat.leaveHours}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (stat.deduct.isNotEmpty) ...[
+            const SizedBox(width: AppSpacing.s),
+            _Tag(
+              label: stat.deduct,
+              color: theme.colorScheme.errorContainer,
+              textColor: theme.colorScheme.onErrorContainer,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

@@ -10,8 +10,8 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/demo/demo_mode.dart';
 import '../core/network/providers.dart';
-import '../domain/entities/auth_session.dart';
 
 /// SharedPreferences 實例（main.dart 啟動時注入）。
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -58,25 +58,23 @@ class AuthStatusController extends Notifier<AuthStatus> {
   @override
   AuthStatus build() => AuthStatus.loggedOut;
 
-  Future<LoginPreparation> prepareLogin() =>
-      ref.read(authRepositoryProvider).prepareLogin();
-
   Future<void> signIn({
     required String account,
     required String password,
-    required String captcha,
-    required LoginPreparation preparation,
   }) async {
+    // 測試帳號：完全在本機，不連校務系統、也不寫入任何 Session。
+    if (isDemoCredentials(account, password)) {
+      ref.read(sessionRequestTrackerProvider).cancelAll('demo-sign-in');
+      ref.read(demoModeProvider.notifier).enable();
+      _activate(kDemoAccount);
+      return;
+    }
+    ref.read(demoModeProvider.notifier).disable();
     // 先中止上一個帳號仍在飛的請求，避免舊回應在切換後才回來。
     ref.read(sessionRequestTrackerProvider).cancelAll('sign-in');
     await ref
         .read(authRepositoryProvider)
-        .signIn(
-          account: account,
-          password: password,
-          captcha: captcha,
-          preparation: preparation,
-        );
+        .signIn(account: account, password: password);
     _activate(account);
   }
 
@@ -86,12 +84,26 @@ class AuthStatusController extends Notifier<AuthStatus> {
   /// 任何請求回報 Session 逾期時呼叫。
   void sessionExpired() {
     ref.read(sessionRequestTrackerProvider).cancelAll('session-expired');
+    ref.read(demoModeProvider.notifier).disable();
     _deactivate();
   }
 
   Future<bool> signOut() async {
+    if (ref.read(demoModeProvider)) {
+      ref.read(demoModeProvider.notifier).disable();
+      _deactivate();
+      return true;
+    }
     ref.read(sessionRequestTrackerProvider).cancelAll('sign-out');
     try {
+      // 校務資訊系統是另一個 Session：沒正常登出會鎖帳號數分鐘，
+      // 所以登出 App 時一併送登出；失敗（離線、已逾時）不影響本機登出。
+      try {
+        await ref
+            .read(portalApiProvider)
+            .signOut()
+            .timeout(const Duration(seconds: 8));
+      } catch (_) {}
       return await ref.read(authRepositoryProvider).signOut();
     } finally {
       // 即使伺服器端登出失敗，也一定要清掉本機帳號狀態與快取。

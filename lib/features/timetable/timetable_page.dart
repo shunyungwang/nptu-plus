@@ -3,9 +3,12 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/utils/course_format.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../student_data_providers.dart';
 
@@ -30,7 +33,10 @@ const _slots = <({String code, String start, String end})>[
 ];
 
 class TimetablePage extends ConsumerStatefulWidget {
-  const TimetablePage({super.key});
+  const TimetablePage({super.key, this.now});
+
+  /// 固定「今天」用；正式執行時為 null，代表取系統時間。
+  final DateTime? now;
 
   @override
   ConsumerState<TimetablePage> createState() => _TimetablePageState();
@@ -42,7 +48,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
   @override
   void initState() {
     super.initState();
-    _selectedDay = DateTime.now().weekday;
+    _selectedDay = (widget.now ?? DateTime.now()).weekday;
   }
 
   @override
@@ -81,7 +87,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
           final occupied = _slots
               .where((slot) => bySlot.containsKey(slot.code))
               .toList();
-          final today = DateTime.now().weekday;
+          final today = (widget.now ?? DateTime.now()).weekday;
 
           return ListView(
             padding: AppDimensions.pageInsets,
@@ -248,30 +254,80 @@ class _SlotRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var index = 0; index < courses.length; index++) ...[
-                  if (index > 0) const SizedBox(height: AppSpacing.s),
-                  Text(
-                    courses[index]['name'] ?? '',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                          courses[index]['room'],
-                          courses[index]['teacher'],
-                          courses[index]['class'],
-                        ]
-                        .whereType<String>()
-                        .where((value) => value.isNotEmpty)
-                        .join(' · '),
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  if (index > 0) const SizedBox(height: AppSpacing.xs),
+                  _CourseTile(course: courses[index]),
                 ],
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 一門課：點一下開啟課程大綱（以科目代碼到公開資訊 A0428S 查詢）。
+class _CourseTile extends StatelessWidget {
+  const _CourseTile({required this.course});
+
+  final Map<String, String> course;
+
+  void _open(BuildContext context) {
+    final name = course['name'] ?? '';
+    if (name.isEmpty) return;
+    final uri = Uri(
+      path: kRouteCourseDetail,
+      queryParameters: {
+        'title': name,
+        'code': course['code'] ?? '',
+        'teacher': cleanTeacherName(course['teacher'] ?? ''),
+        'class': course['class'] ?? '',
+      },
+    );
+    context.push(uri.toString());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final meta = [
+      course['room'],
+      cleanTeacherName(course['teacher'] ?? ''),
+      course['class'],
+    ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
+    return Semantics(
+      button: true,
+      label: '查看「${course['name'] ?? ''}」課程大綱',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _open(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      course['name'] ?? '',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(meta, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: AppDimensions.iconSmall,
+                color: theme.colorScheme.outline,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

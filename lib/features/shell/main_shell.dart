@@ -1,49 +1,65 @@
-/// 底部導航殼（5 分頁）。
+/// 底部導航殼：分頁項目與順序由使用者自訂（最多 [kMaxNavItems] 個）。
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class MainShell extends StatelessWidget {
+import '../layout/layout_catalog.dart';
+import '../layout/layout_preferences.dart';
+
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = [
+      for (final id in ref.watch(navItemsProvider))
+        if (destinationById(id) != null) destinationById(id)!,
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    // 目前分頁若不在導覽列（例如從「更多」進入），就高亮「更多」。
+    var selected = items.indexWhere(
+      (item) => item.branch == shell.currentIndex,
+    );
+    if (selected < 0) {
+      final more = items.indexWhere((item) => item.id == 'more');
+      selected = more >= 0 ? more : 0;
+    }
+
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: '首頁',
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+              width: 1,
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: '課表',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grade_outlined),
-            selectedIcon: Icon(Icons.grade),
-            label: '成績',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign),
-            label: '公告',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_open_outlined),
-            selectedIcon: Icon(Icons.menu_open),
-            label: '更多',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: selected,
+          onDestinationSelected: (index) {
+            final destination = items[index];
+            shell.goBranch(
+              destination.branch,
+              initialLocation: destination.branch == shell.currentIndex,
+            );
+          },
+          destinations: [
+            for (final item in items)
+              NavigationDestination(
+                icon: Icon(item.icon),
+                selectedIcon: Icon(item.selectedIcon),
+                // 超過 4 個字（例如「校務資訊系統」）會擠壞導覽列，改用短名稱。
+                label: item.label.length > 4 ? item.tileLabel : item.label,
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -99,6 +99,29 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
 
           const SizedBox(height: AppDimensions.sectionGap),
+          const AppSectionHeader(title: '介面'),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.cardPadding,
+              ),
+              leading: const Icon(
+                Icons.dashboard_customize_outlined,
+                size: AppDimensions.iconMedium,
+              ),
+              title: Text('導覽列與常用功能', style: theme.textTheme.bodyMedium),
+              subtitle: Text('調整底部順序、自訂首頁捷徑', style: theme.textTheme.bodySmall),
+              trailing: Icon(
+                Icons.chevron_right,
+                size: AppDimensions.iconSmall,
+                color: theme.colorScheme.outline,
+              ),
+              onTap: () => context.push(kRouteLayoutSettings),
+            ),
+          ),
+
+          const SizedBox(height: AppDimensions.sectionGap),
           const AppSectionHeader(title: '帳號'),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -151,6 +174,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
             child: Column(
               children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.cardPadding,
+                  ),
+                  title: Text('開發者', style: theme.textTheme.bodyMedium),
+                  subtitle: Text(
+                    'Shunyung Wang（王舜永）',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                const Divider(height: 1),
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppDimensions.cardPadding,

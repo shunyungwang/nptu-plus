@@ -28,3 +28,6 @@ android/*.keystore
 # Agent/editor metadata and golden failure artifacts.
 .freebuff/
 test/failures/
+
+# 爬取的校務頁面含個人資料
+analysis/crawl/

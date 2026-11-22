@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/app_picker.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../domain/entities/semester_table.dart';
 import '../student_data_providers.dart';
@@ -118,40 +119,22 @@ class _SemesterSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasValue = semesters.any((option) => option.value == value);
     return AppCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.cardPadding,
-        vertical: AppSpacing.xs,
+      // 輸入框下方自帶約 6dp 空白，底部內距減掉這段讓上下對稱。
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.cardPadding,
+        AppDimensions.cardPadding,
+        AppDimensions.cardPadding,
+        AppDimensions.cardPadding - 6,
       ),
-      child: Row(
-        children: [
-          Text('學期', style: theme.textTheme.bodySmall),
-          const SizedBox(width: AppSpacing.m),
-          Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: hasValue ? value : semesters.first.value,
-                isExpanded: true,
-                borderRadius: BorderRadius.circular(12),
-                style: theme.textTheme.bodyMedium,
-                items: [
-                  for (final option in semesters)
-                    DropdownMenuItem(
-                      value: option.value,
-                      child: Text(
-                        option.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: onChanged,
-              ),
-            ),
-          ),
+      child: AppPickerField<String>(
+        label: '學期',
+        options: [
+          for (final option in semesters)
+            AppPickerOption(option.value, option.label),
         ],
+        value: value,
+        onChanged: onChanged,
       ),
     );
   }

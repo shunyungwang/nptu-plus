@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
 import 'package:nptu_campus/core/network/providers.dart';
 import 'package:nptu_campus/data/datasources/student_data_api.dart';
-import 'package:nptu_campus/domain/entities/auth_session.dart';
+import 'package:nptu_campus/domain/entities/attendance_overview.dart';
+import 'package:nptu_campus/domain/entities/course_selection.dart';
 import 'package:nptu_campus/domain/entities/semester_table.dart';
 import 'package:nptu_campus/domain/entities/student_profile.dart';
 import 'package:nptu_campus/features/student_data_providers.dart';
@@ -38,6 +39,17 @@ class _AccountApi implements StudentDataApi {
   }
 
   @override
+  Future<CourseSelectionData> courseSelection({
+    String? semester,
+    int? phase,
+  }) async => CourseSelectionData(
+    semesters: const [],
+    selected: '',
+    phase: phase ?? 4,
+    rows: await courses(),
+  );
+
+  @override
   Future<StudentProfile> profile() async =>
       throw UnimplementedError('本測試不需要個資');
 
@@ -46,16 +58,19 @@ class _AccountApi implements StudentDataApi {
       throw UnimplementedError('本測試不需要成績');
 
   @override
-  Future<SemesterTable> attendance({String? semester}) async =>
+  Future<AttendanceOverview> absenceOverview({String? semester}) async =>
       throw UnimplementedError('本測試不需要出缺勤');
 }
 
 /// 用 `when`（頁面實際渲染方式）取得目前狀態的標籤。
-String _labelOf(AsyncValue<List<Map<String, String>>> value) => value.when(
-  data: (items) => items.first['title'] ?? '',
-  loading: () => 'loading',
-  error: (_, _) => 'error',
-);
+///
+/// 公告已改為公開網站資料（與帳號無關），因此隔離測試改用課程資料。
+String _labelOf(AsyncValue<List<Map<String, String>>> value, String key) =>
+    value.when(
+      data: (items) => items.first[key] ?? '',
+      loading: () => 'loading',
+      error: (_, _) => 'error',
+    );
 
 void main() {
   late ProviderContainer container;
@@ -83,27 +98,22 @@ void main() {
 
   Future<void> signIn(String account) => container
       .read(authStatusProvider.notifier)
-      .signIn(
-        account: account,
-        password: 'pw',
-        captcha: '1234',
-        preparation: const LoginPreparation(hiddenFields: {}, captchaBytes: []),
-      );
+      .signIn(account: account, password: 'pw');
 
   test('登入後 Provider 使用該帳號並記錄世代', () async {
     await signIn('A');
     expect(container.read(currentAccountProvider), 'A');
     expect(container.read(sessionGenerationProvider), 1);
 
-    final announcements = await container.read(announcementsProvider.future);
-    expect(announcements.first['title'], '公告-A');
+    final courses = await container.read(coursesProvider.future);
+    expect(courses.first['name'], '課程-A');
   });
 
   test('登出會清掉帳號、遞增世代並作廢資料快取', () async {
     await signIn('A');
     expect(
-      (await container.read(announcementsProvider.future)).first['title'],
-      '公告-A',
+      (await container.read(coursesProvider.future)).first['name'],
+      '課程-A',
     );
 
     await container.read(authStatusProvider.notifier).signOut();
@@ -112,8 +122,8 @@ void main() {
     expect(container.read(currentAccountProvider), isNull);
     expect(container.read(sessionGenerationProvider), 2);
 
-    // 關鍵：畫面讀到的狀態已不是 A 的資料（loading 或錯誤，不會是 公告-A）。
-    expect(_labelOf(container.read(announcementsProvider)), isNot('公告-A'));
+    // 關鍵：畫面讀到的狀態已不是 A 的資料（loading 或錯誤，不會是 課程-A）。
+    expect(_labelOf(container.read(coursesProvider), 'name'), isNot('課程-A'));
   });
 
   test('A → B：畫面只會看到 B 的資料', () async {
@@ -137,15 +147,15 @@ void main() {
     await signIn('A');
 
     // A 的請求卡住（尚未回傳）；保留這個 future 代表「舊世代的請求」。
-    final pendingA = container.read(announcementsProvider.future);
+    final pendingA = container.read(coursesProvider.future);
     unawaited(pendingA.then((_) {}, onError: (_) {}));
 
     // 使用者登出並改用 B 登入。
     await container.read(authStatusProvider.notifier).signOut();
     await signIn('B');
     expect(
-      (await container.read(announcementsProvider.future)).first['title'],
-      '公告-B',
+      (await container.read(coursesProvider.future)).first['name'],
+      '課程-B',
     );
 
     // A 的請求這時才回來。
@@ -153,10 +163,10 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
     // 舊請求完成後，目前 Provider 狀態仍必須是 B。
-    expect(_labelOf(container.read(announcementsProvider)), '公告-B');
+    expect(_labelOf(container.read(coursesProvider), 'name'), '課程-B');
     expect(
-      (await container.read(announcementsProvider.future)).first['title'],
-      '公告-B',
+      (await container.read(coursesProvider.future)).first['name'],
+      '課程-B',
     );
   });
 

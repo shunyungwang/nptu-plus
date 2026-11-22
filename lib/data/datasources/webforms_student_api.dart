@@ -9,6 +9,8 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../../core/constants/app_constants.dart';
 import '../../core/errors/failures.dart';
+import '../../domain/entities/attendance_overview.dart';
+import '../../domain/entities/course_selection.dart';
 import '../../domain/entities/semester_table.dart';
 import '../../domain/entities/student_profile.dart';
 import '../parsers/student_profile_parser.dart';
@@ -86,6 +88,21 @@ class WebFormsStudentApi implements StudentDataApi {
         .toList();
   }
 
+  /// 舊版 WebForms 沒有選課階段的概念，只回傳目前選課清單。
+  @override
+  Future<CourseSelectionData> courseSelection({
+    String? semester,
+    int? phase,
+  }) async {
+    final rows = await courses();
+    return CourseSelectionData(
+      semesters: const [],
+      selected: '',
+      phase: phase ?? 4,
+      rows: rows,
+    );
+  }
+
   @override
   Future<List<Map<String, String>>> courses() async {
     final doc = html_parser.parse(await _get(_coursesPath));
@@ -154,13 +171,32 @@ class WebFormsStudentApi implements StudentDataApi {
   );
 
   @override
-  Future<SemesterTable> attendance({String? semester}) => _semesterTable(
-    path: _attendancePath,
-    selectName: 'B0105S:ddlSYSE',
-    eventTarget: r'B0105S$ddlSYSE',
-    tableId: 'B0105S_dgData',
-    semester: semester,
-  );
+  /// 舊版 WebForms 只有缺曠統計表，沒有請假紀錄與狀態篩選。
+  @override
+  Future<AttendanceOverview> absenceOverview({String? semester}) async {
+    final table = await _semesterTable(
+      path: _attendancePath,
+      selectName: 'B0105S:ddlSYSE',
+      eventTarget: r'B0105S$ddlSYSE',
+      tableId: 'B0105S_dgData',
+      semester: semester,
+    );
+    return AttendanceOverview(
+      semesters: table.semesters,
+      selected: table.selected,
+      records: const [],
+      stats: [
+        for (final row in table.rows)
+          CourseAbsenceStat(
+            subject: row.isNotEmpty ? row[0] : '',
+            totalHours: row.length > 1 ? row[1] : '',
+            absentHours: '',
+            leaveHours: '',
+            deduct: row.length > 2 ? row[2] : '',
+          ),
+      ],
+    );
+  }
 
   Future<SemesterTable> _semesterTable({
     required String path,

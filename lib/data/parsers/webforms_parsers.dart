@@ -51,8 +51,7 @@ bool isRedirectShell(String html) {
 
 /// 判斷回應是否為驗證碼不符（重新回傳完整登入頁 + alert）。
 bool isCaptchaError(String html) {
-  return html.contains('驗證碼不符') ||
-      html.contains('驗證碼錯誤');
+  return html.contains('驗證碼不符') || html.contains('驗證碼錯誤');
 }
 
 /// 判斷伺服器「執行結果出現異常」頁。

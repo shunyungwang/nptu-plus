@@ -1,6 +1,6 @@
 /// Shared remote data providers used by the student feature screens.
 ///
-/// 資料來源只有一個：校務系統 webap（WebForms / HTML 解析）。
+/// 資料來源只有一個：RWD 校務 JSON API（rwdapp.nptu.edu.tw/api）。
 ///
 /// 每個資料 Provider 都 `watch` [sessionGenerationProvider] 與
 /// [currentAccountProvider]：
@@ -11,40 +11,93 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
+import '../core/demo/demo_data.dart';
+import '../core/demo/demo_mode.dart';
 import '../core/network/providers.dart';
+import '../data/datasources/nptu_news_api.dart';
+import '../data/datasources/rwd_course_search_api.dart';
+import '../data/datasources/webforms_course_search_api.dart';
+import '../data/datasources/rwd_leave_api.dart';
+import '../data/datasources/rwd_record_api.dart';
+import '../domain/entities/course_selection.dart';
+import '../data/datasources/rwd_student_api.dart';
 import '../data/datasources/student_data_api.dart';
-import '../data/datasources/webforms_leave_api.dart';
-import '../data/datasources/webforms_student_api.dart';
 
 /// 學生資料 API（每個登入世代一個實例）。
 final studentDataApiProvider = Provider<StudentDataApi>((ref) {
   _watchSession(ref);
-  return WebFormsStudentApi(
+  if (ref.watch(demoModeProvider)) return DemoStudentApi();
+  return RwdStudentApi(
     ref.watch(dioProvider),
     onSessionExpired: () =>
         ref.read(authStatusProvider.notifier).sessionExpired(),
   );
 });
 
-/// 請假 API（表單解析與送出）。
-final leaveDataApiProvider = Provider<WebFormsLeaveApi>((ref) {
+/// 請假 API（RWD）。
+final leaveDataApiProvider = Provider<RwdLeaveApi>((ref) {
   _watchSession(ref);
-  return WebFormsLeaveApi(
+  if (ref.watch(demoModeProvider)) return DemoLeaveApi();
+  return RwdLeaveApi(
     ref.watch(dioProvider),
     onSessionExpired: () =>
         ref.read(authStatusProvider.notifier).sessionExpired(),
   );
 });
 
-final announcementsProvider = FutureProvider((ref) {
+/// 個人紀錄 API（獎懲、學習預警）。
+final recordDataApiProvider = Provider<RwdRecordApi>((ref) {
   _watchSession(ref);
-  return ref.watch(studentDataApiProvider).announcements();
+  if (ref.watch(demoModeProvider)) return DemoRecordApi();
+  return RwdRecordApi(
+    ref.watch(dioProvider),
+    onSessionExpired: () =>
+        ref.read(authStatusProvider.notifier).sessionExpired(),
+  );
+});
+
+/// 個人獎懲（依學期）。
+final rewardPunishProvider = FutureProvider.family<StudentRecordData, String?>((
+  ref,
+  semester,
+) {
+  _watchSession(ref);
+  return ref.watch(recordDataApiProvider).rewardPunish(semester: semester);
+});
+
+/// 學習預警（依學期）。
+final learningAlertProvider = FutureProvider.family<StudentRecordData, String?>(
+  (ref, semester) {
+    _watchSession(ref);
+    return ref.watch(recordDataApiProvider).learningAlert(semester: semester);
+  },
+);
+
+/// 學校公開公告（爬取公開網站，不需要校務 Session）。
+final newsApiProvider = Provider<NptuNewsApi>((ref) => NptuNewsApi());
+
+final announcementsProvider = FutureProvider((ref) async {
+  if (ref.watch(demoModeProvider)) return demoAnnouncements;
+  final page = await ref.watch(newsApiProvider).fetch();
+  return page.items.map((item) => item.toMap()).toList();
 });
 
 final coursesProvider = FutureProvider((ref) {
   _watchSession(ref);
   return ref.watch(studentDataApiProvider).courses();
 });
+
+/// 選課查詢（學期 + 選課階段）。
+final courseSelectionProvider =
+    FutureProvider.family<
+      CourseSelectionData,
+      ({String? semester, int? phase})
+    >((ref, query) {
+      _watchSession(ref);
+      return ref
+          .watch(studentDataApiProvider)
+          .courseSelection(semester: query.semester, phase: query.phase);
+    });
 
 final profileProvider = FutureProvider((ref) {
   _watchSession(ref);
@@ -56,15 +109,54 @@ final gradesProvider = FutureProvider.family((ref, String? semester) {
   return ref.watch(studentDataApiProvider).grades(semester: semester);
 });
 
+/// 出缺勤：請假／曠課紀錄 + 課程缺曠統計。
 final attendanceProvider = FutureProvider.family((ref, String? semester) {
   _watchSession(ref);
-  return ref.watch(studentDataApiProvider).attendance(semester: semester);
+  return ref.watch(studentDataApiProvider).absenceOverview(semester: semester);
 });
 
-final leavePageProvider = FutureProvider((ref) {
+/// 請假頁資料（學期、假別、紀錄與可取消狀態）。
+final leavePageProvider = FutureProvider<RwdLeaveData>((ref) {
   _watchSession(ref);
   return ref.watch(leaveDataApiProvider).load();
 });
+
+/// 課程查詢 API：校務行政系統「公開資訊」的 A0428S 各種課表查詢（訪客，不需登入）。
+///
+/// 訪客 Session 與學生帳號無關，所以不隨帳號切換重建，查詢結果也能沿用。
+final courseSearchApiProvider = Provider<RwdCourseSearchApi>((ref) {
+  if (ref.watch(demoModeProvider)) return DemoCourseSearchApi();
+  return WebFormsCourseSearchApi();
+});
+
+/// 課程詳細資訊（依 OPEN_ID）。
+final courseDetailProvider =
+    FutureProvider.family<List<CourseDetailSection>, String>((ref, openId) {
+      return ref.watch(courseSearchApiProvider).detail(openId);
+    });
+
+/// 課表上某門課的課程大綱（以科目代碼到 A0428S 查詢）。
+typedef CourseLookup = ({
+  String code,
+  String name,
+  String teacher,
+  String className,
+});
+
+final courseSyllabusProvider =
+    FutureProvider.family<List<CourseDetailSection>, CourseLookup>((
+      ref,
+      lookup,
+    ) {
+      return ref
+          .watch(courseSearchApiProvider)
+          .syllabus(
+            code: lookup.code,
+            name: lookup.name,
+            teacher: lookup.teacher,
+            className: lookup.className,
+          );
+    });
 
 /// 帳號相關快取的唯一失效條件：Session 世代或登入帳號改變。
 void _watchSession(Ref ref) {

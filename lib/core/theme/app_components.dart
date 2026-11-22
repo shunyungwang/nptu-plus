@@ -30,7 +30,9 @@ InputDecorationTheme buildInputDecorationTheme(TextTheme textTheme) =>
         borderSide: const BorderSide(width: 1.6),
       ),
       errorBorder: _inputBorder.copyWith(
-        borderSide: BorderSide(color: AppSemanticColors.required(Brightness.light)),
+        borderSide: BorderSide(
+          color: AppSemanticColors.required(Brightness.light),
+        ),
       ),
       hintStyle: textTheme.bodyMedium,
       helperStyle: textTheme.bodySmall,
@@ -94,13 +96,27 @@ NavigationBarThemeData buildNavigationBarTheme(
   TextTheme textTheme,
 ) => NavigationBarThemeData(
   height: AppDimensions.navBarHeight,
-  backgroundColor: scheme.surface,
-  indicatorColor: scheme.secondaryContainer,
+  backgroundColor: scheme.surfaceContainerLow,
+  indicatorColor: scheme.primaryContainer,
+  indicatorShape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+  ),
   elevation: 0,
   surfaceTintColor: Colors.transparent,
   labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+  iconTheme: WidgetStateProperty.resolveWith(
+    (states) => IconThemeData(
+      size: AppDimensions.iconMedium,
+      color: states.contains(WidgetState.selected)
+          ? scheme.onPrimaryContainer
+          : scheme.onSurfaceVariant,
+    ),
+  ),
   labelTextStyle: WidgetStateProperty.resolveWith(
     (states) => textTheme.labelMedium?.copyWith(
+      fontWeight: states.contains(WidgetState.selected)
+          ? FontWeight.w700
+          : FontWeight.w500,
       color: states.contains(WidgetState.selected)
           ? scheme.onSurface
           : scheme.onSurfaceVariant,

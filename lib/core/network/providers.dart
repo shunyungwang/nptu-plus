@@ -1,4 +1,4 @@
-/// Network 層 Provider：CookieJar、Dio、AuthApi 與 Repository。
+/// Network 層 Provider：CookieJar、Dio、Auth Repository。
 library;
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -6,10 +6,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../data/datasources/webforms_auth_api.dart';
-import '../../data/repositories/auth_repository_impl.dart';
+import '../../data/datasources/webforms_module_api.dart';
+import '../../data/datasources/webforms_portal_api.dart';
+import '../../data/repositories/rwd_auth_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../storage/auth_session_storage.dart';
+import 'rwd_client.dart';
 import 'webforms_client.dart';
 
 /// CookieJar（main.dart 以檔案路徑 override 注入）。
@@ -27,17 +29,12 @@ final sessionRequestTrackerProvider = Provider<SessionRequestTracker>(
   (ref) => SessionRequestTracker(),
 );
 
-/// Http Dio 建置（依 CookieJar + 請求追蹤器）。
+/// 校務 API 的 Dio（RWD JSON API + CookieJar + 請求追蹤器）。
 final dioProvider = Provider<Dio>(
-  (ref) => buildWebFormsDio(
+  (ref) => buildRwdDio(
     cookieJar: ref.watch(cookieJarProvider),
     tracker: ref.watch(sessionRequestTrackerProvider),
   ),
-);
-
-/// 學校 WebForms 認證 API。
-final authApiProvider = Provider<WebFormsAuthApi>(
-  (ref) => WebFormsAuthApi(ref.watch(dioProvider)),
 );
 
 /// Session 安全儲存。
@@ -45,11 +42,32 @@ final authSessionStorageProvider = Provider<AuthSessionStorage>(
   (ref) => AuthSessionStorage(ref.watch(secureStorageProvider)),
 );
 
-/// 校務系統 Auth Repository（唯一登入流程：webap WebForms + 圖形驗證碼）。
-final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => AuthRepositoryImpl(
-    ref.watch(authApiProvider),
+/// 校務資訊系統（webap）的 Dio：CookieJar 內含 `.PaAuth`，與 RWD API 各自獨立。
+final webFormsDioProvider = Provider<Dio>(
+  (ref) => buildWebFormsDio(
     cookieJar: ref.watch(cookieJarProvider),
-    storage: ref.watch(authSessionStorageProvider),
+    tracker: ref.watch(sessionRequestTrackerProvider),
+  ),
+);
+
+/// 校務資訊系統入口（驗證碼登入、主要內容、功能選單）。
+final portalApiProvider = Provider<WebFormsPortalApi>(
+  (ref) => WebFormsPortalApi(
+    ref.watch(webFormsDioProvider),
+    cookieJar: ref.watch(cookieJarProvider),
+  ),
+);
+
+/// 校務資訊系統的通用模組頁（原生表單 + PostBack）。
+final moduleApiProvider = Provider<WebFormsModuleApi>(
+  (ref) => WebFormsModuleApi(ref.watch(webFormsDioProvider)),
+);
+
+/// 校務系統 Auth Repository（RWD API：帳號密碼，無驗證碼）。
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => RwdAuthRepository(
+    ref.watch(dioProvider),
+    ref.watch(authSessionStorageProvider),
+    cookieJar: ref.watch(cookieJarProvider),
   ),
 );

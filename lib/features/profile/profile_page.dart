@@ -32,7 +32,7 @@ class ProfilePage extends ConsumerWidget {
         title: const Text('個人資料'),
         actions: [
           IconButton(
-            onPressed: () => context.push(kRouteSettings),
+            onPressed: () => context.go(kRouteSettings),
             icon: const Icon(Icons.settings_outlined),
             tooltip: '設定',
           ),

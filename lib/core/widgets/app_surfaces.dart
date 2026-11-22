@@ -155,9 +155,17 @@ class AppEmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: AppDimensions.iconLarge, color: theme.colorScheme.outline),
+            Icon(
+              icon,
+              size: AppDimensions.iconLarge,
+              color: theme.colorScheme.outline,
+            ),
             const SizedBox(height: AppSpacing.m),
-            Text(title, style: theme.textTheme.titleSmall, textAlign: TextAlign.center),
+            Text(
+              title,
+              style: theme.textTheme.titleSmall,
+              textAlign: TextAlign.center,
+            ),
             if (message != null) ...[
               const SizedBox(height: AppDimensions.tightGap),
               Text(

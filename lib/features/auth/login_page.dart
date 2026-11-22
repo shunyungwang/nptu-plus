@@ -1,8 +1,7 @@
-/// 登入頁：校務系統（webap）帳號密碼 + 圖形驗證碼。
+/// 登入頁：校務帳號密碼（RWD API，無圖形驗證碼）。
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +13,6 @@ import '../../app/router.dart' as routes;
 import '../../core/errors/failures.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../domain/entities/auth_session.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -26,37 +24,21 @@ class LoginPage extends ConsumerStatefulWidget {
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _accountController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _captchaController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   bool _submitting = false;
   bool _obscurePassword = true;
-  bool _loadingCaptcha = false;
-  int _captchaGeneration = 0;
-  LoginPreparation? _preparation;
   String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPreparation();
-  }
 
   @override
   void dispose() {
     _accountController.dispose();
     _passwordController.dispose();
-    _captchaController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final preparation = _preparation;
-    if (preparation == null) {
-      setState(() => _error = '驗證碼尚未載入，請稍後重試。');
-      return;
-    }
     setState(() {
       _submitting = true;
       _error = null;
@@ -67,15 +49,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           .signIn(
             account: _accountController.text.trim(),
             password: _passwordController.text,
-            captcha: _captchaController.text.trim(),
-            preparation: preparation,
           );
       if (mounted) context.go(routes.kRouteDashboard);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = _describeError(error));
-      _captchaController.clear();
-      await _loadPreparation();
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -88,31 +66,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
     if (error is TimeoutException) return '校務系統連線逾時，請檢查網路或 VPN。';
     return '登入失敗，請稍後再試。';
-  }
-
-  Future<void> _loadPreparation() async {
-    final generation = ++_captchaGeneration;
-    setState(() {
-      _preparation = null;
-      _loadingCaptcha = true;
-    });
-    try {
-      final preparation = await ref
-          .read(authStatusProvider.notifier)
-          .prepareLogin()
-          .timeout(const Duration(seconds: 40));
-      if (!mounted || generation != _captchaGeneration) return;
-      setState(() {
-        _preparation = preparation;
-        _loadingCaptcha = false;
-      });
-    } catch (error) {
-      if (!mounted || generation != _captchaGeneration) return;
-      setState(() {
-        _loadingCaptcha = false;
-        _error = _describeError(error);
-      });
-    }
   }
 
   @override
@@ -134,28 +87,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
+                      Center(
                         child: Container(
-                          width: 44,
-                          height: 44,
+                          padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(12),
+                            color: theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(28),
                           ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.school_outlined,
-                            size: AppDimensions.iconMedium,
-                            color: theme.colorScheme.onPrimaryContainer,
+                          child: Image.asset(
+                            'assets/branding/nptu_emblem.png',
+                            width: 72,
+                            height: 72,
+                            filterQuality: FilterQuality.high,
                           ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.l),
-                      Text('國立屏東大學', style: theme.textTheme.headlineSmall),
+                      Text(
+                        '國立屏東大學',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall,
+                      ),
                       const SizedBox(height: AppDimensions.tightGap),
                       Text(
                         '校務系統登入',
+                        textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -175,8 +132,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       TextFormField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.next,
+                        textInputAction: TextInputAction.done,
                         autofillHints: const [AutofillHints.password],
+                        onFieldSubmitted: (_) => _submitting ? null : _submit(),
                         decoration: InputDecoration(
                           labelText: '密碼',
                           suffixIcon: IconButton(
@@ -194,70 +152,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                         validator: (value) =>
                             (value == null || value.isEmpty) ? '請輸入密碼' : null,
-                      ),
-                      const SizedBox(height: AppSpacing.m),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _captchaController,
-                              keyboardType: TextInputType.number,
-                              maxLength: 4,
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) =>
-                                  _submitting ? null : _submit(),
-                              decoration: const InputDecoration(
-                                labelText: '驗證碼',
-                                helperText: '4 位數字',
-                                counterText: '',
-                              ),
-                              validator: (value) =>
-                                  (value == null || value.trim().length < 4)
-                                  ? '請輸入 4 位數字驗證碼'
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.m),
-                          Tooltip(
-                            message: '重新取得驗證碼',
-                            child: InkWell(
-                              onTap: _submitting ? null : _loadPreparation,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                height: AppDimensions.inputHeight,
-                                width: 116,
-                                decoration: BoxDecoration(
-                                  color:
-                                      theme.colorScheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                alignment: Alignment.center,
-                                child: _preparation != null
-                                    ? Image.memory(
-                                        Uint8List.fromList(
-                                          _preparation!.captchaBytes,
-                                        ),
-                                        gaplessPlayback: true,
-                                        fit: BoxFit.contain,
-                                        errorBuilder: (_, _, _) =>
-                                            const Icon(Icons.refresh),
-                                      )
-                                    : _loadingCaptcha
-                                    ? const SizedBox.square(
-                                        dimension: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(
-                                        Icons.refresh,
-                                        size: AppDimensions.iconMedium,
-                                      ),
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: AppSpacing.m),
@@ -293,11 +187,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               )
                             : const Text('登入'),
                       ),
-                      const SizedBox(height: AppSpacing.l),
+                      const SizedBox(height: AppSpacing.m),
                       Text(
-                        '同一帳號僅允許單一登入；忘記密碼請洽學校資訊服務單位。',
+                        '帳號密碼以系統加密儲存於本機，用於登入校務系統；忘記密碼請洽學校資訊服務單位。',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: AppSpacing.m),
+                      Text(
+                        'Shunyung Wang 王舜永 開發',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
