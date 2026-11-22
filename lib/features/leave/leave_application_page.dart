@@ -117,23 +117,15 @@ class _LeaveRequestTabState extends ConsumerState<_LeaveRequestTab> {
                     const SizedBox(height: AppSpacing.l),
                     Text('請假節次', style: theme.textTheme.titleSmall),
                     const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.s,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final lesson in RwdLeaveApi.lessons)
-                          FilterChip(
-                            label: Text(lesson.label),
-                            selected: _selectedLessons.contains(lesson.label),
-                            onSelected: (selected) => setState(() {
-                              if (selected) {
-                                _selectedLessons.add(lesson.label);
-                              } else {
-                                _selectedLessons.remove(lesson.label);
-                              }
-                            }),
-                          ),
-                      ],
+                    _LessonChips(
+                      selected: _selectedLessons,
+                      onToggle: (label, selected) => setState(() {
+                        if (selected) {
+                          _selectedLessons.add(label);
+                        } else {
+                          _selectedLessons.remove(label);
+                        }
+                      }),
                     ),
                     const SizedBox(height: AppSpacing.l),
                     if (leave.types.isEmpty)
@@ -168,52 +160,14 @@ class _LeaveRequestTabState extends ConsumerState<_LeaveRequestTab> {
                           : null,
                     ),
                     const SizedBox(height: AppSpacing.m),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.attach_file,
-                          size: AppDimensions.iconMedium,
-                        ),
-                        const SizedBox(width: AppSpacing.s),
-                        Expanded(
-                          child: Text(
-                            _attachmentName ?? '附件（選填）',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _pickAttachment,
-                          child: const Text('選擇檔案'),
-                        ),
-                      ],
+                    _AttachmentRow(
+                      name: _attachmentName,
+                      onPick: _pickAttachment,
                     ),
                   ],
                 ),
               ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDimensions.pagePadding,
-                    AppSpacing.s,
-                    AppDimensions.pagePadding,
-                    AppSpacing.m,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _submitting ? null : _submit,
-                      icon: _submitting
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send_outlined),
-                      label: Text(_submitting ? '送出中…' : '送出請假申請'),
-                    ),
-                  ),
-                ),
-              ),
+              _SubmitBar(submitting: _submitting, onSubmit: _submit),
             ],
           ),
         );
@@ -330,6 +284,91 @@ class _LeaveRequestTabState extends ConsumerState<_LeaveRequestTab> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// 請假節次多選。
+class _LessonChips extends StatelessWidget {
+  const _LessonChips({required this.selected, required this.onToggle});
+
+  final Set<String> selected;
+  final void Function(String label, bool selected) onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppSpacing.s,
+      runSpacing: AppSpacing.xs,
+      children: [
+        for (final lesson in RwdLeaveApi.lessons)
+          FilterChip(
+            label: Text(lesson.label),
+            selected: selected.contains(lesson.label),
+            onSelected: (value) => onToggle(lesson.label, value),
+          ),
+      ],
+    );
+  }
+}
+
+/// 附件選擇列。
+class _AttachmentRow extends StatelessWidget {
+  const _AttachmentRow({required this.name, required this.onPick});
+
+  final String? name;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Icon(Icons.attach_file, size: AppDimensions.iconMedium),
+        const SizedBox(width: AppSpacing.s),
+        Expanded(
+          child: Text(
+            name ?? '附件（選填）',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        TextButton(onPressed: onPick, child: const Text('選擇檔案')),
+      ],
+    );
+  }
+}
+
+/// 底部「送出請假申請」按鈕。
+class _SubmitBar extends StatelessWidget {
+  const _SubmitBar({required this.submitting, required this.onSubmit});
+
+  final bool submitting;
+  final VoidCallback onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppDimensions.pagePadding,
+          AppSpacing.s,
+          AppDimensions.pagePadding,
+          AppSpacing.m,
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: submitting ? null : onSubmit,
+            icon: submitting
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.send_outlined),
+            label: Text(submitting ? '送出中…' : '送出請假申請'),
+          ),
+        ),
+      ),
+    );
   }
 }
 
