@@ -71,6 +71,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final error = _error;
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -87,36 +88,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                          child: Image.asset(
-                            'assets/branding/nptu_emblem.png',
-                            width: 72,
-                            height: 72,
-                            filterQuality: FilterQuality.high,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.l),
-                      Text(
-                        '國立屏東大學',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: AppDimensions.tightGap),
-                      Text(
-                        '校務系統登入',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                      const _LoginHeader(),
                       const SizedBox(height: 32),
                       TextFormField(
                         controller: _accountController,
@@ -153,27 +125,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         validator: (value) =>
                             (value == null || value.isEmpty) ? '請輸入密碼' : null,
                       ),
-                      if (_error != null) ...[
+                      if (error != null) ...[
                         const SizedBox(height: AppSpacing.m),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.error_outline,
-                              size: AppDimensions.iconSmall,
-                              color: theme.colorScheme.error,
-                            ),
-                            const SizedBox(width: AppSpacing.s),
-                            Expanded(
-                              child: Text(
-                                _error!,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.error,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        _LoginError(error),
                       ],
                       const SizedBox(height: 28),
                       FilledButton(
@@ -209,6 +163,83 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 登入頁上方的校徽與標題。
+class _LoginHeader extends StatelessWidget {
+  const _LoginHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.5,
+              ),
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Image.asset(
+              'assets/branding/nptu_emblem.png',
+              width: 72,
+              height: 72,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.l),
+        Text(
+          '國立屏東大學',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: AppDimensions.tightGap),
+        Text(
+          '校務系統登入',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 登入失敗訊息列。
+class _LoginError extends StatelessWidget {
+  const _LoginError(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.error_outline,
+          size: AppDimensions.iconSmall,
+          color: theme.colorScheme.error,
+        ),
+        const SizedBox(width: AppSpacing.s),
+        Expanded(
+          child: Text(
+            message,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
