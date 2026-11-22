@@ -15,6 +15,7 @@ import '../../core/errors/failures.dart';
 import '../../domain/entities/attendance_overview.dart';
 import '../../domain/entities/course_selection.dart';
 import '../../domain/entities/semester_table.dart';
+import 'rwd_json.dart';
 import '../../domain/entities/student_profile.dart';
 import 'student_data_api.dart';
 
@@ -69,13 +70,13 @@ class RwdStudentApi implements StudentDataApi {
           .map((row) {
             final lesson = _asInt(row['LESSON_ID']);
             return <String, String>{
-              'name': _text(row['SUBJ_CNAME']),
-              'code': _text(row['SUBJ_ID']),
-              'teacher': _text(row['EMP_CNAMES']),
-              'room': _text(row['ROOM_CNAME']),
-              'class': _text(row['DIVS_CNAME']),
-              'courseNo': _text(row['OPEN_IDS']),
-              'weekday': _text(row['WEEK_ID']),
+              'name': jsonText(row['SUBJ_CNAME']),
+              'code': jsonText(row['SUBJ_ID']),
+              'teacher': jsonText(row['EMP_CNAMES']),
+              'room': jsonText(row['ROOM_CNAME']),
+              'class': jsonText(row['DIVS_CNAME']),
+              'courseNo': jsonText(row['OPEN_IDS']),
+              'weekday': jsonText(row['WEEK_ID']),
               'period': lesson == null ? '' : lesson.toString().padLeft(2, '0'),
             };
           })
@@ -88,11 +89,11 @@ class RwdStudentApi implements StudentDataApi {
   Future<StudentProfile> profile() async {
     final info = await _post('/user/info', const {});
     return StudentProfile(
-      name: _text(info['name']),
-      studentId: _text(info['STUDENT_ID']),
-      email: _text(info['email']),
-      status: _text(info['NOW_M_TXT']),
-      gender: _text(info['SEX_M_TXT']),
+      name: jsonText(info['name']),
+      studentId: jsonText(info['STUDENT_ID']),
+      email: jsonText(info['email']),
+      status: jsonText(info['NOW_M_TXT']),
+      gender: jsonText(info['SEX_M_TXT']),
     );
   }
 
@@ -109,11 +110,11 @@ class RwdStudentApi implements StudentDataApi {
         .whereType<Map>()
         .map(
           (row) => <String>[
-            _text(row['SUBJ_CN']),
-            _text(row['COURSE_CNAME']),
-            _text(row['MUST_TXT']),
-            _text(row['CREDITS']),
-            _text(row['SCORE_TXT']),
+            jsonText(row['SUBJ_CN']),
+            jsonText(row['COURSE_CNAME']),
+            jsonText(row['MUST_TXT']),
+            jsonText(row['CREDITS']),
+            jsonText(row['SCORE_TXT']),
           ],
         )
         .toList();
@@ -140,29 +141,29 @@ class RwdStudentApi implements StudentDataApi {
       semesters: options.semesters,
       selected: selected,
       records: _asList(recordsBody).whereType<Map>().map((row) {
-        final cutClass = _text(row['CUTCLASS_ID']);
-        final statusCode = _text(row['CHECK_M']);
+        final cutClass = jsonText(row['CUTCLASS_ID']);
+        final statusCode = jsonText(row['CHECK_M']);
         return AbsenceRecord(
-          date: _text(row['EXCUSE_DT_TXT']),
-          lessons: _text(row['LESSON_CNAME']),
-          subject: _text(row['SUBJ_CN']),
-          teacher: _text(row['OPEN_EMP_CNAME']),
-          submitter: _text(row['USER_CNAME']),
-          reason: _text(row['REASON']),
-          type: _text(row['EXCUSE_ID_TXT']),
+          date: jsonText(row['EXCUSE_DT_TXT']),
+          lessons: jsonText(row['LESSON_CNAME']),
+          subject: jsonText(row['SUBJ_CN']),
+          teacher: jsonText(row['OPEN_EMP_CNAME']),
+          submitter: jsonText(row['USER_CNAME']),
+          reason: jsonText(row['REASON']),
+          type: jsonText(row['EXCUSE_ID_TXT']),
           statusCode: statusCode.isEmpty ? null : statusCode,
-          status: _text(row['CHECK_TXT']),
+          status: jsonText(row['CHECK_TXT']),
           isAbsence: cutClass.isNotEmpty,
-          absenceLabel: _text(row['CUTCLASS_TXT']),
+          absenceLabel: jsonText(row['CUTCLASS_TXT']),
         );
       }).toList(),
       stats: _asList(statsBody).whereType<Map>().map((row) {
         return CourseAbsenceStat(
-          subject: _text(row['SUBJ_CNAME']),
-          totalHours: _text(row['SUBJ_TOTAL_HOURS']),
-          absentHours: _text(row['ABWOL_HOURS']),
-          leaveHours: _text(row['LEAVE_HOURS']),
-          deduct: _text(row['DEDUCT_TXT']),
+          subject: jsonText(row['SUBJ_CNAME']),
+          totalHours: jsonText(row['SUBJ_TOTAL_HOURS']),
+          absentHours: jsonText(row['ABWOL_HOURS']),
+          leaveHours: jsonText(row['LEAVE_HOURS']),
+          deduct: jsonText(row['DEDUCT_TXT']),
         );
       }).toList(),
     );
@@ -178,7 +179,7 @@ class RwdStudentApi implements StudentDataApi {
         .whereType<Map>()
         .map(
           (option) =>
-              SemesterOption(_text(option['value']), _text(option['title'])),
+              SemesterOption(jsonText(option['value']), jsonText(option['title'])),
         )
         .where((option) => option.value.isNotEmpty)
         .toList();
@@ -187,8 +188,8 @@ class RwdStudentApi implements StudentDataApi {
     final defaultSemester = body['default_semester'];
     var selected = '';
     if (defaultSemester is Map) {
-      final year = _text(defaultSemester['SYEAR']);
-      final half = _text(defaultSemester['SEME']);
+      final year = jsonText(defaultSemester['SYEAR']);
+      final half = jsonText(defaultSemester['SEME']);
       if (year.isNotEmpty && half.isNotEmpty) selected = '$year-$half';
     }
     if (selected.isEmpty && semesters.isNotEmpty) {
@@ -239,7 +240,7 @@ class RwdStudentApi implements StudentDataApi {
       final map = data.map((key, value) => MapEntry('$key', value));
       final error = map['error'];
       if (error != null) {
-        final message = _text(map['error_description']);
+        final message = jsonText(map['error_description']);
         if (message.contains('登入') || error == 'unauthorized') {
           onSessionExpired?.call();
           throw SessionExpiredFailure();
@@ -266,13 +267,7 @@ List<dynamic> _asList(dynamic value) {
   return const [];
 }
 
-String _text(dynamic value) {
-  if (value == null) return '';
-  final text = value.toString().trim();
-  return text == 'null' ? '' : text;
-}
-
 int? _asInt(dynamic value) {
   if (value is int) return value;
-  return int.tryParse(_text(value));
+  return int.tryParse(jsonText(value));
 }

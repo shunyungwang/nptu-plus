@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/errors/failures.dart';
 import '../../domain/entities/semester_table.dart';
+import 'rwd_json.dart';
 
 /// 一筆紀錄（日期與內容）。
 class StudentRecordEntry {
@@ -70,8 +71,8 @@ class RwdRecordApi {
       selected: selected,
       entries: rows.whereType<Map>().map((row) {
         return StudentRecordEntry(
-          time: _text(row['TIME']),
-          content: _text(row['CONTENT']),
+          time: jsonText(row['TIME']),
+          content: jsonText(row['CONTENT']),
         );
       }).toList(),
     );
@@ -88,7 +89,7 @@ class RwdRecordApi {
       if (data is List) return data;
       if (data is Map) {
         if (data['error'] != null) {
-          final message = _text(data['error_description']);
+          final message = jsonText(data['error_description']);
           if (message.contains('登入')) {
             onSessionExpired?.call();
             throw SessionExpiredFailure();
@@ -106,7 +107,7 @@ class RwdRecordApi {
       if (error.error is Failure) throw error.error as Failure;
       final data = error.response?.data;
       if (data is Map && data['error_description'] != null) {
-        throw ServerFailure(detail: _text(data['error_description']));
+        throw ServerFailure(detail: jsonText(data['error_description']));
       }
       throw ServerFailure(detail: error.message ?? '$path 請求失敗');
     }
@@ -118,7 +119,7 @@ class RwdRecordApi {
         .whereType<Map>()
         .map(
           (option) =>
-              SemesterOption(_text(option['value']), _text(option['title'])),
+              SemesterOption(jsonText(option['value']), jsonText(option['title'])),
         )
         .where((option) => option.value.isNotEmpty)
         .toList();
@@ -131,8 +132,8 @@ class RwdRecordApi {
   ) {
     if (semester != null && semester.isNotEmpty) return semester;
     if (defaultSemester is Map) {
-      final year = _text(defaultSemester['SYEAR']);
-      final half = _text(defaultSemester['SEME']);
+      final year = jsonText(defaultSemester['SYEAR']);
+      final half = jsonText(defaultSemester['SEME']);
       if (year.isNotEmpty && half.isNotEmpty) return '$year-$half';
     }
     return options.isEmpty ? '' : options.first.value;
@@ -147,8 +148,3 @@ class RwdRecordApi {
   }
 }
 
-String _text(dynamic value) {
-  if (value == null) return '';
-  final text = value.toString().trim();
-  return text == 'null' ? '' : text;
-}

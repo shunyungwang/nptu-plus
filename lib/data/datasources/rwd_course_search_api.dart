@@ -12,6 +12,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/errors/failures.dart';
 import '../../domain/entities/semester_table.dart';
+import 'rwd_json.dart';
 
 /// 課程查詢的一筆結果。
 class CourseSearchItem {
@@ -146,8 +147,8 @@ class RwdCourseSearchApi {
       items: rows is List
           ? rows.whereType<Map>().map(_parseItem).toList()
           : const [],
-      pageIndex: int.tryParse(_text(body['PAGEINDEX'])) ?? pageIndex,
-      pageCount: int.tryParse(_text(body['PAGECOUNT'])) ?? 0,
+      pageIndex: int.tryParse(jsonText(body['PAGEINDEX'])) ?? pageIndex,
+      pageCount: int.tryParse(jsonText(body['PAGECOUNT'])) ?? 0,
     );
   }
 
@@ -183,7 +184,7 @@ class RwdCourseSearchApi {
       final data = response.data;
       if (data is! List) {
         if (data is Map && data['error'] != null) {
-          throw ServerFailure(detail: _text(data['error_description']));
+          throw ServerFailure(detail: jsonText(data['error_description']));
         }
         throw ServerFailure(detail: '課程詳細資訊格式異常');
       }
@@ -191,8 +192,8 @@ class RwdCourseSearchApi {
           .whereType<Map>()
           .map(
             (row) => CourseDetailSection(
-              title: _text(row['title']),
-              content: _text(row['content']),
+              title: jsonText(row['title']),
+              content: jsonText(row['content']),
             ),
           )
           .where((section) => section.title.isNotEmpty)
@@ -201,16 +202,16 @@ class RwdCourseSearchApi {
       if (error.error is Failure) throw error.error as Failure;
       final data = error.response?.data;
       if (data is Map && data['error_description'] != null) {
-        throw ServerFailure(detail: _text(data['error_description']));
+        throw ServerFailure(detail: jsonText(data['error_description']));
       }
       throw ServerFailure(detail: error.message ?? '課程詳細資訊請求失敗');
     }
   }
 
   CourseSearchItem _parseItem(Map row) {
-    final title = _text(row['courseName']);
-    final openId = _text(row['OPEN_ID']);
-    final info = _fields(_text(row['courseInfo']));
+    final title = jsonText(row['courseName']);
+    final openId = jsonText(row['OPEN_ID']);
+    final info = _fields(jsonText(row['courseInfo']));
     return CourseSearchItem(
       title: title.isEmpty ? info['科目代碼'] ?? '（未命名課程）' : title,
       openId: openId,
@@ -248,7 +249,7 @@ class RwdCourseSearchApi {
       if (data is! Map) throw ServerFailure(detail: '$path 回應異常');
       final map = data.map((key, value) => MapEntry('$key', value));
       if (map['error'] != null) {
-        final message = _text(map['error_description']);
+        final message = jsonText(map['error_description']);
         if (message.contains('登入')) {
           onSessionExpired?.call();
           throw SessionExpiredFailure();
@@ -260,7 +261,7 @@ class RwdCourseSearchApi {
       if (error.error is Failure) throw error.error as Failure;
       final data = error.response?.data;
       if (data is Map && data['error_description'] != null) {
-        throw ServerFailure(detail: _text(data['error_description']));
+        throw ServerFailure(detail: jsonText(data['error_description']));
       }
       throw ServerFailure(detail: error.message ?? '$path 請求失敗');
     }
@@ -272,7 +273,7 @@ class RwdCourseSearchApi {
         .whereType<Map>()
         .map(
           (option) =>
-              SemesterOption(_text(option['value']), _text(option['title'])),
+              SemesterOption(jsonText(option['value']), jsonText(option['title'])),
         )
         .where((option) => option.value.isNotEmpty)
         .toList();
@@ -285,18 +286,12 @@ class RwdCourseSearchApi {
   ) {
     if (semester != null && semester.isNotEmpty) return semester;
     if (value is Map) {
-      final year = _text(value['SYEAR']);
-      final half = _text(value['SEME']);
+      final year = jsonText(value['SYEAR']);
+      final half = jsonText(value['SEME']);
       if (year.isNotEmpty && half.isNotEmpty) return '$year-$half';
     }
     return semesters.isEmpty ? '' : semesters.first.value;
   }
-}
-
-String _text(dynamic value) {
-  if (value == null) return '';
-  final text = value.toString().trim();
-  return text == 'null' ? '' : text;
 }
 
 /// 從查詢結果挑出課表上的那一門課：科目代碼優先，同代碼多班時比教師與班級；

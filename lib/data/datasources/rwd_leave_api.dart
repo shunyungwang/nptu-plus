@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/errors/failures.dart';
 import '../../domain/entities/semester_table.dart';
+import 'rwd_json.dart';
 
 /// 一個請假節次（顯示標籤與 API 數值）。
 class LeaveLesson {
@@ -137,27 +138,27 @@ class RwdLeaveApi {
       selected: selected,
       types: types,
       records: rows.map((row) {
-        final excuseId = _text(row['EXCUSE_ID']);
-        final dateValue = _text(row['EXCUSE_DT']);
-        final lessons = _text(row['LESSON_CNAME']);
+        final excuseId = jsonText(row['EXCUSE_ID']);
+        final dateValue = jsonText(row['EXCUSE_DT']);
+        final lessons = jsonText(row['LESSON_CNAME']);
         final revokeDate = _gregorian(dateValue);
         // 可取消清單的 `EXCUSE_DT` 是西元，紀錄清單是民國，比對前要先換算。
         final revokableRow = revokableRows['$excuseId|$revokeDate|$lessons'];
         return RwdLeaveRecord(
           excuseId: excuseId,
           dateValue: dateValue,
-          dateLabel: _text(row['EXCUSE_DT_TXT']),
+          dateLabel: jsonText(row['EXCUSE_DT_TXT']),
           lessons: lessons,
           lessonsLabel: _lessonLabel(lessons),
-          type: _text(row['EXCUSE_ID_TXT']),
-          reason: _text(row['REASON']),
-          status: _text(row['CHECK_TXT']),
+          type: jsonText(row['EXCUSE_ID_TXT']),
+          reason: jsonText(row['REASON']),
+          status: jsonText(row['CHECK_TXT']),
           cancellable: revokableRow != null,
           revokeDate: revokeDate,
           // 取消 API 只認可取消清單上的 FILE_PK（紀錄清單多半是 null）。
           filePk: revokableRow != null
-              ? _text(revokableRow['FILE_PK'])
-              : _text(row['FILE_PK']),
+              ? jsonText(revokableRow['FILE_PK'])
+              : jsonText(row['FILE_PK']),
         );
       }).toList(),
     );
@@ -198,7 +199,7 @@ class RwdLeaveApi {
     if (body is! Map || body['error'] != null) {
       throw ServerFailure(
         detail: body is Map
-            ? _text(body['error_description'])
+            ? jsonText(body['error_description'])
             : '校方沒有回應申請結果，請重新送出',
       );
     }
@@ -223,8 +224,8 @@ class RwdLeaveApi {
     final createdLessons = <String>{
       if (rows is List)
         for (final row in rows.whereType<Map>())
-          if (_text(row['EXCUSE_DT']) == expected)
-            ..._text(row['LESSON_CNAME'])
+          if (jsonText(row['EXCUSE_DT']) == expected)
+            ...jsonText(row['LESSON_CNAME'])
                 .split(',')
                 .map((token) => token.trim()),
     };
@@ -257,7 +258,7 @@ class RwdLeaveApi {
     });
     final body = response.data;
     if (body is Map && body['error'] != null) {
-      throw ServerFailure(detail: _text(body['error_description']));
+      throw ServerFailure(detail: jsonText(body['error_description']));
     }
   }
 
@@ -274,7 +275,7 @@ class RwdLeaveApi {
       // 校方 5xx 也在這裡，優先顯示校方自己的 error_description。
       final data = error.response?.data;
       if (data is Map && data['error_description'] != null) {
-        throw ServerFailure(detail: _text(data['error_description']));
+        throw ServerFailure(detail: jsonText(data['error_description']));
       }
       throw ServerFailure(detail: error.message ?? '$path 請求失敗');
     }
@@ -291,7 +292,7 @@ class RwdLeaveApi {
     if (data is! Map) throw ServerFailure(detail: '$path 回應異常');
     final map = data.map((key, value) => MapEntry('$key', value));
     if (map['error'] != null) {
-      final message = _text(map['error_description']);
+      final message = jsonText(map['error_description']);
       if (message.contains('登入')) {
         onSessionExpired?.call();
         throw SessionExpiredFailure();
@@ -311,7 +312,7 @@ class RwdLeaveApi {
         .whereType<Map>()
         .map(
           (option) =>
-              SemesterOption(_text(option['value']), _text(option['title'])),
+              SemesterOption(jsonText(option['value']), jsonText(option['title'])),
         )
         .where((option) => option.value.isNotEmpty)
         .toList();
@@ -325,8 +326,8 @@ class RwdLeaveApi {
   ) {
     if (semester != null && semester.isNotEmpty) return semester;
     if (defaultSemester is Map) {
-      final year = _text(defaultSemester['SYEAR']);
-      final half = _text(defaultSemester['SEME']);
+      final year = jsonText(defaultSemester['SYEAR']);
+      final half = jsonText(defaultSemester['SEME']);
       if (year.isNotEmpty && half.isNotEmpty) return '$year-$half';
     }
     return options.isEmpty ? '' : options.first.value;
@@ -345,8 +346,8 @@ class RwdLeaveApi {
     final list = value is List ? value : const [];
     return {
       for (final row in list.whereType<Map>())
-        '${_text(row['EXCUSE_ID'])}|${_text(row['EXCUSE_DT'])}|'
-                '${_text(row['LESSON_CNAME'])}':
+        '${jsonText(row['EXCUSE_ID'])}|${jsonText(row['EXCUSE_DT'])}|'
+                '${jsonText(row['LESSON_CNAME'])}':
             row,
     };
   }
@@ -373,8 +374,3 @@ class RwdLeaveApi {
       '${date.day.toString().padLeft(2, '0')}';
 }
 
-String _text(dynamic value) {
-  if (value == null) return '';
-  final text = value.toString().trim();
-  return text == 'null' ? '' : text;
-}
