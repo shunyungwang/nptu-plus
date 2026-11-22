@@ -31,3 +31,9 @@ test/failures/
 
 # 爬取的校務頁面含個人資料
 analysis/crawl/
+
+# Local tooling
+.venv/
+.cloud-attachments/
+.kiro/
+Scrapling-0.5.1/
