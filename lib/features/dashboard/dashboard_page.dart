@@ -25,8 +25,6 @@ class DashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final courses = ref.watch(coursesProvider);
-    final announcements = ref.watch(announcementsProvider);
     final profile = ref.watch(profileProvider);
     final now = this.now ?? DateTime.now();
     final weekday = now.weekday;
@@ -62,12 +60,7 @@ class DashboardPage extends ConsumerWidget {
           padding: AppDimensions.pageInsets,
           children: [
             // ---- 招呼與日期（純文字，不用卡片） ----
-            profile.maybeWhen(
-              data: (student) =>
-                  Text(_greeting(now), style: theme.textTheme.bodySmall),
-              orElse: () =>
-                  Text(_greeting(now), style: theme.textTheme.bodySmall),
-            ),
+            Text(_greeting(now), style: theme.textTheme.bodySmall),
             const SizedBox(height: AppDimensions.tightGap),
             profile.maybeWhen(
               data: (student) => Text(
@@ -81,49 +74,7 @@ class DashboardPage extends ConsumerWidget {
 
             const SizedBox(height: AppDimensions.sectionGap),
             const AppSectionHeader(title: '今日課程'),
-            courses.when(
-              loading: () => const AppCard(
-                child: SizedBox(
-                  height: 64,
-                  child: AppLoadingView(message: '正在載入課程'),
-                ),
-              ),
-              error: (_, _) => AppCard(
-                child: _InlineMessage(
-                  text: '課程載入失敗，請下拉重新整理。',
-                  onRetry: () => ref.invalidate(coursesProvider),
-                ),
-              ),
-              data: (items) {
-                final today = items
-                    .where(
-                      (course) => RegExp(r'\d+')
-                          .allMatches(course['weekday'] ?? '')
-                          .any(
-                            (match) =>
-                                int.tryParse(match.group(0) ?? '') == weekday,
-                          ),
-                    )
-                    .toList();
-                if (today.isEmpty) {
-                  return const AppCard(child: _InlineMessage(text: '今天沒有排定課程'));
-                }
-                today.sort(
-                  (a, b) => (a['period'] ?? '').compareTo(b['period'] ?? ''),
-                );
-                return AppCard(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Column(
-                    children: [
-                      for (var index = 0; index < today.length; index++) ...[
-                        if (index > 0) const Divider(height: 1),
-                        _CourseRow(course: today[index]),
-                      ],
-                    ],
-                  ),
-                );
-              },
-            ),
+            _TodayCourses(weekday: weekday),
 
             const SizedBox(height: AppDimensions.sectionGap),
             AppSectionHeader(
@@ -131,79 +82,159 @@ class DashboardPage extends ConsumerWidget {
               actionLabel: '查看全部',
               onAction: () => context.go(kRouteAnnouncements),
             ),
-            announcements.when(
-              loading: () => const AppCard(
-                child: SizedBox(
-                  height: 64,
-                  child: AppLoadingView(message: '正在載入公告'),
-                ),
-              ),
-              error: (_, _) => AppCard(
-                child: _InlineMessage(
-                  text: '公告載入失敗。',
-                  onRetry: () => ref.invalidate(announcementsProvider),
-                ),
-              ),
-              data: (items) => items.isEmpty
-                  ? const AppCard(child: _InlineMessage(text: '目前沒有公告'))
-                  : AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            items.first['title'] ?? '',
-                            style: theme.textTheme.titleSmall,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: AppDimensions.tightGap),
-                          Text(
-                            [items.first['date'], items.first['unit']]
-                                .whereType<String>()
-                                .where((v) => v.isNotEmpty)
-                                .join(' · '),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-            ),
+            const _LatestAnnouncement(),
 
             const SizedBox(height: AppDimensions.sectionGap),
             const AppSectionHeader(title: '常用功能'),
-            if (quickActions.isEmpty)
-              AppCard(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Text(
-                    '尚未選擇常用功能，可到「設定 → 導覽列與常用功能」加入。',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              )
-            else
-              AppCard(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Column(
-                  children: [
-                    for (final row in _chunk(quickActions, 4))
-                      Row(
-                        children: [
-                          for (final item in row)
-                            _QuickAction(
-                              icon: item.icon,
-                              label: item.tileLabel,
-                              onTap: () => context.go(item.route),
-                            ),
-                          for (var index = row.length; index < 4; index++)
-                            const Spacer(),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
+            _QuickActionsCard(items: quickActions),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 首頁「今日課程」卡片：只列出星期符合 [weekday] 的課，依節次排序。
+class _TodayCourses extends ConsumerWidget {
+  const _TodayCourses({required this.weekday});
+
+  final int weekday;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(coursesProvider)
+        .when(
+          loading: () => const AppCard(
+            child: SizedBox(
+              height: 64,
+              child: AppLoadingView(message: '正在載入課程'),
+            ),
+          ),
+          error: (_, _) => AppCard(
+            child: _InlineMessage(
+              text: '課程載入失敗，請下拉重新整理。',
+              onRetry: () => ref.invalidate(coursesProvider),
+            ),
+          ),
+          data: (items) {
+            final today = items
+                .where(
+                  (course) => RegExp(r'\d+')
+                      .allMatches(course['weekday'] ?? '')
+                      .any(
+                        (match) =>
+                            int.tryParse(match.group(0) ?? '') == weekday,
+                      ),
+                )
+                .toList();
+            if (today.isEmpty) {
+              return const AppCard(child: _InlineMessage(text: '今天沒有排定課程'));
+            }
+            today.sort(
+              (a, b) => (a['period'] ?? '').compareTo(b['period'] ?? ''),
+            );
+            return AppCard(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Column(
+                children: [
+                  for (var index = 0; index < today.length; index++) ...[
+                    if (index > 0) const Divider(height: 1),
+                    _CourseRow(course: today[index]),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+  }
+}
+
+/// 首頁「最新公告」卡片：只顯示第一則。
+class _LatestAnnouncement extends ConsumerWidget {
+  const _LatestAnnouncement();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return ref
+        .watch(announcementsProvider)
+        .when(
+          loading: () => const AppCard(
+            child: SizedBox(
+              height: 64,
+              child: AppLoadingView(message: '正在載入公告'),
+            ),
+          ),
+          error: (_, _) => AppCard(
+            child: _InlineMessage(
+              text: '公告載入失敗。',
+              onRetry: () => ref.invalidate(announcementsProvider),
+            ),
+          ),
+          data: (items) => items.isEmpty
+              ? const AppCard(child: _InlineMessage(text: '目前沒有公告'))
+              : AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        items.first['title'] ?? '',
+                        style: theme.textTheme.titleSmall,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppDimensions.tightGap),
+                      Text(
+                        [items.first['date'], items.first['unit']]
+                            .whereType<String>()
+                            .where((v) => v.isNotEmpty)
+                            .join(' · '),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+        );
+  }
+}
+
+/// 首頁「常用功能」格狀按鈕，每列 4 個。
+class _QuickActionsCard extends StatelessWidget {
+  const _QuickActionsCard({required this.items});
+
+  final List<AppDestination> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return AppCard(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Text(
+            '尚未選擇常用功能，可到「設定 → 導覽列與常用功能」加入。',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      );
+    }
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Column(
+        children: [
+          for (final row in _chunk(items, 4))
+            Row(
+              children: [
+                for (final item in row)
+                  _QuickAction(
+                    icon: item.icon,
+                    label: item.tileLabel,
+                    onTap: () => context.go(item.route),
+                  ),
+                for (var index = row.length; index < 4; index++) const Spacer(),
+              ],
+            ),
+        ],
       ),
     );
   }
