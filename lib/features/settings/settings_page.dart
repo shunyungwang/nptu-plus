@@ -53,7 +53,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final mode = ref.watch(themeModeProvider);
     final account = ref.watch(currentAccountProvider);
 
     return Scaffold(
@@ -62,41 +61,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         padding: AppDimensions.pageInsets,
         children: [
           const AppSectionHeader(title: '外觀'),
-          AppCard(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: RadioGroup<ThemeMode>(
-              groupValue: mode,
-              onChanged: (value) => ref
-                  .read(themeModeProvider.notifier)
-                  .setMode(value ?? ThemeMode.system),
-              child: Column(
-                children: [
-                  for (
-                    var index = 0;
-                    index < kThemeOptions.length;
-                    index++
-                  ) ...[
-                    if (index > 0) const Divider(height: 1),
-                    RadioListTile<ThemeMode>(
-                      value: kThemeOptions[index].$1,
-                      title: Text(
-                        kThemeOptions[index].$2,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      secondary: Icon(
-                        kThemeOptions[index].$3,
-                        size: AppDimensions.iconMedium,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppDimensions.cardPadding,
-                      ),
-                      dense: true,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+          const _ThemeModeCard(),
 
           const SizedBox(height: AppDimensions.sectionGap),
           const AppSectionHeader(title: '介面'),
@@ -170,41 +135,91 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
           const SizedBox(height: AppDimensions.sectionGap),
           const AppSectionHeader(title: '關於'),
-          AppCard(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.cardPadding,
-                  ),
-                  title: Text('開發者', style: theme.textTheme.bodyMedium),
-                  subtitle: Text(
-                    'Shunyung Wang（王舜永）',
-                    style: theme.textTheme.bodySmall,
-                  ),
+          const _AboutCard(),
+        ],
+      ),
+    );
+  }
+}
+
+/// 外觀主題選擇（跟隨系統／淺色／深色）。
+class _ThemeModeCard extends ConsumerWidget {
+  const _ThemeModeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final mode = ref.watch(themeModeProvider);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: RadioGroup<ThemeMode>(
+        groupValue: mode,
+        onChanged: (value) => ref
+            .read(themeModeProvider.notifier)
+            .setMode(value ?? ThemeMode.system),
+        child: Column(
+          children: [
+            for (var index = 0; index < kThemeOptions.length; index++) ...[
+              if (index > 0) const Divider(height: 1),
+              RadioListTile<ThemeMode>(
+                value: kThemeOptions[index].$1,
+                title: Text(
+                  kThemeOptions[index].$2,
+                  style: theme.textTheme.bodyMedium,
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.cardPadding,
-                  ),
-                  title: Text('版本', style: theme.textTheme.bodyMedium),
-                  trailing: Text('1.0.0+1', style: theme.textTheme.bodySmall),
+                secondary: Icon(
+                  kThemeOptions[index].$3,
+                  size: AppDimensions.iconMedium,
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.cardPadding,
-                  ),
-                  title: Text('資料來源', style: theme.textTheme.bodyMedium),
-                  subtitle: Text(
-                    '國立屏東大學校務系統',
-                    style: theme.textTheme.bodySmall,
-                  ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.cardPadding,
                 ),
-              ],
+                dense: true,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 「關於」卡片：開發者、版本、資料來源。
+class _AboutCard extends StatelessWidget {
+  const _AboutCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Column(
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.cardPadding,
             ),
+            title: Text('開發者', style: theme.textTheme.bodyMedium),
+            subtitle: Text(
+              'Shunyung Wang（王舜永）',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.cardPadding,
+            ),
+            title: Text('版本', style: theme.textTheme.bodyMedium),
+            trailing: Text('1.0.0+1', style: theme.textTheme.bodySmall),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.cardPadding,
+            ),
+            title: Text('資料來源', style: theme.textTheme.bodyMedium),
+            subtitle: Text('國立屏東大學校務系統', style: theme.textTheme.bodySmall),
           ),
         ],
       ),
