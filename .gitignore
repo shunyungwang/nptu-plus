@@ -41,3 +41,6 @@ Scrapling-0.5.1/
 # 不上傳的開發文件與原始素材
 /docs/*.md
 /校徽檔案/
+
+# Local reference source (not uploaded)
+/adaptive_liquid_glass-main/

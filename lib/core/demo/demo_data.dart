@@ -199,6 +199,8 @@ class DemoStudentApi implements StudentDataApi {
     name: '測試同學',
     englishName: 'Test Student',
     studentId: 'TEST001',
+    academicYear: '115',
+    academicTerm: '1',
     gender: '1.男',
     status: '1.在學',
     studentType: '01.一般生',

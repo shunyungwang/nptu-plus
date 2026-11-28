@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 import '../../domain/entities/semester_table.dart';
 import 'rwd_json.dart';
 
@@ -271,13 +272,8 @@ class RwdLeaveApi {
       }
       return response;
     } on DioException catch (error) {
-      if (error.error is Failure) throw error.error as Failure;
-      // 校方 5xx 也在這裡，優先顯示校方自己的 error_description。
-      final data = error.response?.data;
-      if (data is Map && data['error_description'] != null) {
-        throw ServerFailure(detail: jsonText(data['error_description']));
-      }
-      throw ServerFailure(detail: error.message ?? '$path 請求失敗');
+      logApiFailure(error);
+      throw failureFrom(error);
     }
   }
 
@@ -311,8 +307,10 @@ class RwdLeaveApi {
     return list
         .whereType<Map>()
         .map(
-          (option) =>
-              SemesterOption(jsonText(option['value']), jsonText(option['title'])),
+          (option) => SemesterOption(
+            jsonText(option['value']),
+            jsonText(option['title']),
+          ),
         )
         .where((option) => option.value.isNotEmpty)
         .toList();
@@ -373,4 +371,3 @@ class RwdLeaveApi {
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 }
-

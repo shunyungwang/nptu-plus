@@ -24,6 +24,9 @@ class AppConstants {
   /// 主選單。
   static const String menuTreePath = '/Web/Message/MenuTree.aspx';
 
+  /// 個人資料查詢（A0207S）。頁面內含 `#A0207A_imgSTD_PIC` 學生照片。
+  static const String studentProfilePath = '/Web/A02/A0207SPage.aspx';
+
   /// 正式登出（POST CommonHeader:ibtLogOut）。
   static const String mainPagePath = '/Web/Message/Main.aspx';
 

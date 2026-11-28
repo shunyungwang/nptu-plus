@@ -12,15 +12,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/router.dart';
+import '../../app/navigation_history.dart';
 import '../../core/errors/failures.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/datasources/rwd_leave_api.dart';
+import '../shell/app_back_button.dart';
 import '../student_data_providers.dart';
 
-const _filePicker = MethodChannel('tw.edu.nptu.nptu_campus/file_picker');
+const _filePicker = MethodChannel('tw.edu.nptu.campus/file_picker');
 
 class LeaveApplicationPage extends ConsumerWidget {
   const LeaveApplicationPage({super.key});
@@ -31,11 +32,7 @@ class LeaveApplicationPage extends ConsumerWidget {
     child: Scaffold(
       appBar: AppBar(
         title: const Text('請假'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '返回',
-          onPressed: () => context.go(kRouteMore),
-        ),
+        leading: const AppBackButton(),
         actions: [
           IconButton(
             onPressed: () => ref.invalidate(leavePageProvider),
@@ -72,14 +69,75 @@ class _LeaveRequestTabState extends ConsumerState<_LeaveRequestTab> {
   DateTime _date = DateTime.now();
   final _selectedLessons = <String>{};
   String? _leaveType;
+  String? _initialLeaveType;
   Uint8List? _attachmentBytes;
   String? _attachmentName;
   bool _submitting = false;
 
+  /// 是否有未送出的變更（用來提示是否放棄）。
+  bool get _hasUnsavedChanges {
+    final today = DateTime.now();
+    return _selectedLessons.isNotEmpty ||
+        _leaveType != _initialLeaveType ||
+        _reasonController.text.trim().isNotEmpty ||
+        _attachmentBytes != null ||
+        _date.year != today.year ||
+        _date.month != today.month ||
+        _date.day != today.day;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 原因欄位不會觸發 setState；內容一改變要立即更新 PopScope 的 canPop。
+    _reasonController.addListener(_syncDirtyState);
+  }
+
   @override
   void dispose() {
+    _reasonController.removeListener(_syncDirtyState);
     _reasonController.dispose();
     super.dispose();
+  }
+
+  void _syncDirtyState() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('放棄未送出的請假內容？'),
+        content: const Text('日期、節次、原因或附件尚未送出，離開後不會保留。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('繼續編輯'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('放棄變更'),
+          ),
+        ],
+      ),
+    );
+    if (discard != true || !mounted) return;
+    // 分頁狀態會被保留，所以「放棄」要真的清掉表單內容。
+    setState(() {
+      _date = DateTime.now();
+      _leaveType = _initialLeaveType;
+      _selectedLessons.clear();
+      _reasonController.clear();
+      _attachmentBytes = null;
+      _attachmentName = null;
+    });
+    // 表單在分頁根頁面：交給共用的分頁返回邏輯，不要直接 pop 根路由。
+    final history = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(navigationHistoryProvider(GoRouter.of(context)));
+    history.goBack();
   }
 
   @override
@@ -94,81 +152,90 @@ class _LeaveRequestTabState extends ConsumerState<_LeaveRequestTab> {
       ),
       data: (leave) {
         _leaveType ??= leave.types.isEmpty ? null : leave.types.first.value;
-        return Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: AppDimensions.pageInsets,
-                  children: [
-                    Text(
-                      '請選擇日期、節次與假別，送出後會寫入校務系統。',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: AppSpacing.l),
-                    Text('請假日期', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: AppSpacing.xs),
-                    OutlinedButton.icon(
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_today_outlined),
-                      label: Text(DateFormat('yyyy/MM/dd').format(_date)),
-                    ),
-                    const SizedBox(height: AppSpacing.l),
-                    Text('請假節次', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: AppSpacing.xs),
-                    _LessonChips(
-                      selected: _selectedLessons,
-                      onToggle: (label, selected) => setState(() {
-                        if (selected) {
-                          _selectedLessons.add(label);
-                        } else {
-                          _selectedLessons.remove(label);
-                        }
-                      }),
-                    ),
-                    const SizedBox(height: AppSpacing.l),
-                    if (leave.types.isEmpty)
-                      Text('校務系統目前沒有提供假別。', style: theme.textTheme.bodySmall)
-                    else
-                      DropdownButtonFormField<String>(
-                        initialValue: _leaveType,
-                        decoration: const InputDecoration(labelText: '假別'),
-                        items: [
-                          for (final type in leave.types)
-                            DropdownMenuItem(
-                              value: type.value,
-                              child: Text(
-                                type.label,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _leaveType = value),
+        _initialLeaveType ??= _leaveType;
+        return PopScope(
+          // 有未送出的內容時先問；沒有的話照一般返回流程走。
+          canPop: !_hasUnsavedChanges || _submitting,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop || _submitting) return;
+            _confirmDiscard();
+          },
+          child: Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: AppDimensions.pageInsets,
+                    children: [
+                      Text(
+                        '請選擇日期、節次與假別，送出後會寫入校務系統。',
+                        style: theme.textTheme.bodySmall,
                       ),
-                    const SizedBox(height: AppSpacing.m),
-                    TextFormField(
-                      controller: _reasonController,
-                      minLines: 2,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.newline,
-                      decoration: const InputDecoration(labelText: '請假原因'),
-                      validator: (value) =>
-                          (value == null || value.trim().isEmpty)
-                          ? '請填寫請假原因'
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.m),
-                    _AttachmentRow(
-                      name: _attachmentName,
-                      onPick: _pickAttachment,
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.l),
+                      Text('請假日期', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: AppSpacing.xs),
+                      OutlinedButton.icon(
+                        onPressed: _pickDate,
+                        icon: const Icon(Icons.calendar_today_outlined),
+                        label: Text(DateFormat('yyyy/MM/dd').format(_date)),
+                      ),
+                      const SizedBox(height: AppSpacing.l),
+                      Text('請假節次', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: AppSpacing.xs),
+                      _LessonChips(
+                        selected: _selectedLessons,
+                        onToggle: (label, selected) => setState(() {
+                          if (selected) {
+                            _selectedLessons.add(label);
+                          } else {
+                            _selectedLessons.remove(label);
+                          }
+                        }),
+                      ),
+                      const SizedBox(height: AppSpacing.l),
+                      if (leave.types.isEmpty)
+                        Text('校務系統目前沒有提供假別。', style: theme.textTheme.bodySmall)
+                      else
+                        DropdownButtonFormField<String>(
+                          initialValue: _leaveType,
+                          decoration: const InputDecoration(labelText: '假別'),
+                          items: [
+                            for (final type in leave.types)
+                              DropdownMenuItem(
+                                value: type.value,
+                                child: Text(
+                                  type.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _leaveType = value),
+                        ),
+                      const SizedBox(height: AppSpacing.m),
+                      TextFormField(
+                        controller: _reasonController,
+                        minLines: 2,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.newline,
+                        decoration: const InputDecoration(labelText: '請假原因'),
+                        validator: (value) =>
+                            (value == null || value.trim().isEmpty)
+                            ? '請填寫請假原因'
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.m),
+                      _AttachmentRow(
+                        name: _attachmentName,
+                        onPick: _pickAttachment,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              _SubmitBar(submitting: _submitting, onSubmit: _submit),
-            ],
+                _SubmitBar(submitting: _submitting, onSubmit: _submit),
+              ],
+            ),
           ),
         );
       },
@@ -269,6 +336,9 @@ class _LeaveRequestTabState extends ConsumerState<_LeaveRequestTab> {
         _reasonController.clear();
         _attachmentBytes = null;
         _attachmentName = null;
+        // 送出後回到預設日期，並把目前假別視為新基準，避免殘留未儲存狀態。
+        _date = DateTime.now();
+        _initialLeaveType = _leaveType;
       });
       ref.invalidate(leavePageProvider);
     } catch (error) {

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../shell/app_back_button.dart';
 
 class PortalWebViewPage extends StatefulWidget {
   const PortalWebViewPage({
@@ -103,6 +104,7 @@ class _PortalWebViewPageState extends State<PortalWebViewPage> {
     // 返回鍵一律回到 App 上一頁；網頁內的上一頁用標題列右側的按鈕。
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (_canGoBack)

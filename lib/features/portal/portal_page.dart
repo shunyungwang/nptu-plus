@@ -1,15 +1,13 @@
 /// 「校務資訊系統」：沿用 App 已登入的帳號密碼，只需輸入驗證碼即可登入。
 ///
 /// 登入成功後顯示 webap 入口的內容（公告與系統訊息）與功能選單；
-/// 點選功能會把該模組頁內容轉成 Markdown 顯示。
+/// 選單是 App 的原生分類卡片，點選功能後才用 WebView 開校方原頁面。
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
 import '../../core/demo/demo_mode.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/providers.dart';
@@ -18,6 +16,9 @@ import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/datasources/webforms_portal_api.dart';
+import '../shell/app_back_button.dart';
+import '../student_data_providers.dart';
+import 'portal_quick_access.dart';
 import 'portal_webview_page.dart';
 import 'portal_widgets.dart';
 
@@ -70,6 +71,8 @@ class _PortalPageState extends ConsumerState<PortalPage> {
     });
     try {
       if (await _api.isLoggedIn()) {
+        // 已有 webap Session：重新載入個資以取得 A 卡照片。
+        ref.invalidate(profileProvider);
         final overview = await _api.loadOverview();
         if (!mounted) return;
         setState(() {
@@ -164,6 +167,8 @@ class _PortalPageState extends ConsumerState<PortalPage> {
         captcha: captcha,
       );
       final overview = await _api.loadOverview();
+      // 登入後才有 `.PaAuth`，重新載入才能取得 A 卡頭像。
+      ref.invalidate(profileProvider);
       if (!mounted) return;
       setState(() {
         _overview = overview;
@@ -191,15 +196,17 @@ class _PortalPageState extends ConsumerState<PortalPage> {
   Future<void> _openModule(PortalMenuEntry entry) async {
     final cookies = await _api.sessionCookies();
     if (!mounted) return;
-    final loggedOut = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => PortalWebViewPage(
-          title: entry.title,
-          url: entry.url,
-          cookies: cookies,
-        ),
-      ),
-    );
+    // 推到最上層 Navigator：WebView 是獨立子頁，不應顯示底部導覽列。
+    final loggedOut = await Navigator.of(context, rootNavigator: true)
+        .push<bool>(
+          MaterialPageRoute<bool>(
+            builder: (_) => PortalWebViewPage(
+              title: entry.title,
+              url: entry.url,
+              cookies: cookies,
+            ),
+          ),
+        );
     // 在網頁裡按了「登出」，回到 App 的登入畫面。
     if (loggedOut == true && mounted) {
       _overview = null;
@@ -241,6 +248,8 @@ class _PortalPageState extends ConsumerState<PortalPage> {
     }
     if (!mounted) return;
     _overview = null;
+    // 登出後不保留頭像與個資快取。
+    ref.invalidate(profileProvider);
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('已登出校務資訊系統')));
     await _bootstrap();
@@ -256,12 +265,7 @@ class _PortalPageState extends ConsumerState<PortalPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(kRouteMore),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '返回',
-        ),
+        leading: const AppBackButton(),
         title: const Text('校務資訊系統'),
         actions: [
           if (_stage == _Stage.ready)
@@ -414,6 +418,19 @@ class _PortalPageState extends ConsumerState<PortalPage> {
         ?.group(0);
 
     final query = _menuQuery.trim();
+    final quick = ref.watch(portalQuickAccessProvider);
+    final profile = ref.watch(profileProvider);
+    final student = profile.maybeWhen(
+      data: (value) => value,
+      orElse: () => null,
+    );
+    final studentId = (student != null && student.studentId.isNotEmpty)
+        ? student.studentId
+        : _account;
+    final academicYear =
+        (student != null && student.academicYearLabel.isNotEmpty)
+        ? student.academicYearLabel
+        : (term ?? '');
     final groups = <PortalMenuGroup>[];
     for (final group in overview.menu) {
       final entries = query.isEmpty
@@ -443,17 +460,9 @@ class _PortalPageState extends ConsumerState<PortalPage> {
           AppCard(
             child: Row(
               children: [
-                Container(
-                  width: AppDimensions.avatarSmall,
-                  height: AppDimensions.avatarSmall,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.person_outline,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
+                _PortalAvatar(
+                  photo: student?.photo,
+                  loading: profile.isLoading,
                 ),
                 const SizedBox(width: AppSpacing.m),
                 Expanded(
@@ -461,15 +470,22 @@ class _PortalPageState extends ConsumerState<PortalPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        overview.header.userName.isEmpty
-                            ? '已登入校務資訊系統'
-                            : overview.header.userName,
+                        (student != null && student.name.isNotEmpty)
+                            ? student.name
+                            : (overview.header.userName.isEmpty
+                                  ? '已登入校務資訊系統'
+                                  : overview.header.userName),
                         style: theme.textTheme.titleMedium,
                       ),
-                      if (_account.isNotEmpty)
-                        Text('帳號 $_account', style: theme.textTheme.bodySmall),
-                      if (term != null)
-                        Text(term, style: theme.textTheme.bodySmall),
+                      if (studentId.isNotEmpty)
+                        Text(
+                          studentId,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      if (academicYear.isNotEmpty)
+                        Text(academicYear, style: theme.textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -504,6 +520,36 @@ class _PortalPageState extends ConsumerState<PortalPage> {
               ],
             ),
           ),
+          const SizedBox(height: AppDimensions.sectionGap),
+          AppSectionHeader(
+            title: '快速存取',
+            caption: quick.isEmpty ? null : '${quick.length} 項',
+          ),
+          if (quick.isEmpty)
+            const AppCard(
+              child: AppEmptyView(
+                icon: Icons.star_border,
+                title: '還沒有快速存取',
+                message: '打開分類後在功能右側點星號，常用功能就會固定在這裡。',
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (final entry in quick)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppDimensions.itemGap,
+                    ),
+                    child: PortalModuleTile(
+                      entry: entry,
+                      subtitle: '快速存取',
+                      trailing: PortalPinButton(entry: entry),
+                      onTap: () => _openModule(entry),
+                    ),
+                  ),
+              ],
+            ),
           if (overview.menu.isNotEmpty) ...[
             const SizedBox(height: AppDimensions.sectionGap),
             AppSectionHeader(
@@ -539,6 +585,7 @@ class _PortalPageState extends ConsumerState<PortalPage> {
                         child: PortalModuleTile(
                           entry: entry,
                           subtitle: group.title,
+                          trailing: PortalPinButton(entry: entry),
                           onTap: () => _openModule(entry),
                         ),
                       ),
@@ -559,6 +606,57 @@ class _PortalPageState extends ConsumerState<PortalPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 校務資訊系統頁的登入者頭像：A 卡照片（已登入 webap 時）或預設人像。
+///
+/// 照片只存在記憶體；載入失敗不顯示錯誤文字。
+class _PortalAvatar extends StatelessWidget {
+  const _PortalAvatar({this.photo, this.loading = false});
+
+  final Uint8List? photo;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const size = AppDimensions.avatarLarge;
+    final bytes = photo;
+    return SizedBox.square(
+      dimension: size,
+      child: ClipOval(
+        child: ColoredBox(
+          color: theme.colorScheme.surfaceContainerHighest,
+          child: loading
+              ? const Center(
+                  child: SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : bytes == null
+              ? Icon(
+                  Icons.person_outline,
+                  size: AppDimensions.iconLarge,
+                  color: theme.colorScheme.onPrimaryContainer,
+                )
+              : Image.memory(
+                  bytes,
+                  width: size,
+                  height: size,
+                  // 原圖等比例完整呈現：不裁切、不強制縮成正方形。
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Icon(
+                    Icons.person_outline,
+                    size: AppDimensions.iconLarge,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+        ),
       ),
     );
   }

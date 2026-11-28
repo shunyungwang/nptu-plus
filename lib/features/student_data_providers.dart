@@ -17,11 +17,20 @@ import '../core/network/providers.dart';
 import '../data/datasources/nptu_news_api.dart';
 import '../data/datasources/rwd_course_search_api.dart';
 import '../data/datasources/webforms_course_search_api.dart';
+import '../data/datasources/webforms_student_photo_api.dart';
 import '../data/datasources/rwd_leave_api.dart';
 import '../data/datasources/rwd_record_api.dart';
 import '../domain/entities/course_selection.dart';
 import '../data/datasources/rwd_student_api.dart';
 import '../data/datasources/student_data_api.dart';
+
+/// 學生照片（webap A0207S 的 `imgSTD_PIC`）。
+///
+/// 只有在校務入口已有 `.PaAuth` Session 時才載入成功；否則回傳 null，
+/// 由 UI 顯示預設頭像。照片僅存在記憶體，換帳號時隨 Provider 作廢。
+final studentPhotoApiProvider = Provider<WebFormsStudentPhotoApi>(
+  (ref) => WebFormsStudentPhotoApi(ref.watch(webFormsDioProvider)),
+);
 
 /// 學生資料 API（每個登入世代一個實例）。
 final studentDataApiProvider = Provider<StudentDataApi>((ref) {
@@ -31,6 +40,7 @@ final studentDataApiProvider = Provider<StudentDataApi>((ref) {
     ref.watch(dioProvider),
     onSessionExpired: () =>
         ref.read(authStatusProvider.notifier).sessionExpired(),
+    loadPhoto: ref.watch(studentPhotoApiProvider).load,
   );
 });
 

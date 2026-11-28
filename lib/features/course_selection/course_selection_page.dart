@@ -14,6 +14,7 @@ import '../../core/widgets/app_picker.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../domain/entities/course_selection.dart';
 import '../../domain/entities/semester_table.dart';
+import '../shell/app_back_button.dart';
 import '../student_data_providers.dart';
 
 class CourseSelectionPage extends ConsumerStatefulWidget {
@@ -38,6 +39,7 @@ class _CourseSelectionPageState extends ConsumerState<CourseSelectionPage> {
     final data = ref.watch(courseSelectionProvider(_query));
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: const Text('選課查詢'),
         actions: [
           IconButton(

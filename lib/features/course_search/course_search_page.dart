@@ -19,6 +19,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/datasources/rwd_course_search_api.dart';
 import '../../domain/entities/semester_table.dart';
+import '../shell/app_back_button.dart';
 import '../student_data_providers.dart';
 
 part 'course_search_widgets.dart';
@@ -72,14 +73,7 @@ class _CourseSearchPageState extends ConsumerState<CourseSearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('課程查詢'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '返回',
-          onPressed: () => context.go(kRouteMore),
-        ),
-      ),
+      appBar: AppBar(title: const Text('課程查詢'), leading: const AppBackButton()),
       body: _buildBody(),
     );
   }

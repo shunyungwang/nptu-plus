@@ -11,6 +11,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../core/widgets/app_surfaces.dart';
+import '../shell/app_back_button.dart';
 
 const List<(ThemeMode, String, IconData)> kThemeOptions = [
   (ThemeMode.light, '淺色（Pure White）', Icons.light_mode_outlined),
@@ -56,7 +57,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final account = ref.watch(currentAccountProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('設定')),
+      appBar: AppBar(leading: const AppBackButton(), title: const Text('設定')),
       body: ListView(
         padding: AppDimensions.pageInsets,
         children: [

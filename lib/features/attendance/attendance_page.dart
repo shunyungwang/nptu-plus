@@ -14,6 +14,7 @@ import '../../core/widgets/app_picker.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../domain/entities/attendance_overview.dart';
 import '../../domain/entities/semester_table.dart';
+import '../shell/app_back_button.dart';
 import '../student_data_providers.dart';
 
 /// 核定狀態篩選（鍵值對應校方 `CHECK_M`；`all` 表示全部、`null` 表示未核定）。
@@ -48,6 +49,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
     final data = ref.watch(attendanceProvider(_semester));
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(),
         title: const Text('出缺勤'),
         actions: [
           IconButton(

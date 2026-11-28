@@ -2,12 +2,14 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/datasources/webforms_portal_api.dart';
+import 'portal_quick_access.dart';
 
 /// 依分類名稱挑一個意義相近的圖示。
 IconData iconForGroup(String title) {
@@ -180,6 +182,7 @@ Future<void> showMenuGroupSheet(
                     const SizedBox(height: AppDimensions.itemGap),
                 itemBuilder: (context, index) => PortalModuleTile(
                   entry: group.entries[index],
+                  trailing: PortalPinButton(entry: group.entries[index]),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     onOpen(group.entries[index]);
@@ -201,11 +204,15 @@ class PortalModuleTile extends StatelessWidget {
     required this.entry,
     required this.onTap,
     this.subtitle,
+    this.trailing,
   });
 
   final PortalMenuEntry entry;
   final VoidCallback onTap;
   final String? subtitle;
+
+  /// 右側元件，預設是箭頭；功能清單會換成快速存取的星號。
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -251,15 +258,44 @@ class PortalModuleTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                size: AppDimensions.iconSmall,
-                color: scheme.outline,
-              ),
+              trailing ??
+                  Icon(
+                    Icons.chevron_right,
+                    size: AppDimensions.iconSmall,
+                    color: scheme.outline,
+                  ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 功能右側的星號：加入或移除快速存取。
+class PortalPinButton extends ConsumerWidget {
+  const PortalPinButton({super.key, required this.entry});
+
+  final PortalMenuEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pinned = ref.watch(
+      portalQuickAccessProvider.select(
+        (items) => items.any((item) => samePortalEntry(item, entry)),
+      ),
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      onPressed: () =>
+          ref.read(portalQuickAccessProvider.notifier).toggle(entry),
+      icon: Icon(
+        pinned ? Icons.star : Icons.star_border,
+        size: AppDimensions.iconMedium,
+        color: pinned ? scheme.primary : scheme.outline,
+      ),
+      tooltip: pinned ? '從快速存取移除' : '加入快速存取',
+      visualDensity: VisualDensity.compact,
     );
   }
 }

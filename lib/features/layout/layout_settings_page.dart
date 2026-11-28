@@ -3,12 +3,11 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
+import '../shell/app_back_button.dart';
 import 'layout_catalog.dart';
 import 'layout_preferences.dart';
 
@@ -40,13 +39,7 @@ class LayoutSettingsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('導覽列與常用功能'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '返回',
-          // 用 go() 會把路由疊成只剩設定頁，設定頁就沒有返回鍵了。
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(kRouteSettings),
-        ),
+        leading: const AppBackButton(),
       ),
       body: ListView(
         padding: AppDimensions.pageInsets,

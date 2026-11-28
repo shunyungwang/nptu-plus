@@ -11,6 +11,7 @@ library;
 import 'package:dio/dio.dart';
 
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 import '../../domain/entities/semester_table.dart';
 import 'rwd_json.dart';
 
@@ -199,12 +200,8 @@ class RwdCourseSearchApi {
           .where((section) => section.title.isNotEmpty)
           .toList();
     } on DioException catch (error) {
-      if (error.error is Failure) throw error.error as Failure;
-      final data = error.response?.data;
-      if (data is Map && data['error_description'] != null) {
-        throw ServerFailure(detail: jsonText(data['error_description']));
-      }
-      throw ServerFailure(detail: error.message ?? '課程詳細資訊請求失敗');
+      logApiFailure(error);
+      throw failureFrom(error);
     }
   }
 
@@ -258,12 +255,8 @@ class RwdCourseSearchApi {
       }
       return map;
     } on DioException catch (error) {
-      if (error.error is Failure) throw error.error as Failure;
-      final data = error.response?.data;
-      if (data is Map && data['error_description'] != null) {
-        throw ServerFailure(detail: jsonText(data['error_description']));
-      }
-      throw ServerFailure(detail: error.message ?? '$path 請求失敗');
+      logApiFailure(error);
+      throw failureFrom(error);
     }
   }
 
@@ -272,8 +265,10 @@ class RwdCourseSearchApi {
     return list
         .whereType<Map>()
         .map(
-          (option) =>
-              SemesterOption(jsonText(option['value']), jsonText(option['title'])),
+          (option) => SemesterOption(
+            jsonText(option['value']),
+            jsonText(option['title']),
+          ),
         )
         .where((option) => option.value.isNotEmpty)
         .toList();

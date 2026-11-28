@@ -3,12 +3,12 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/datasources/rwd_course_search_api.dart';
+import '../shell/app_back_button.dart';
 import '../student_data_providers.dart';
 
 class CourseDetailPage extends ConsumerWidget {
@@ -46,11 +46,7 @@ class CourseDetailPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('課程大綱'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '返回',
-          onPressed: () => context.pop(),
-        ),
+        leading: const AppBackButton(),
         actions: [
           IconButton(
             onPressed: reload,

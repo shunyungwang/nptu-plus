@@ -17,6 +17,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/datasources/webforms_module_api.dart';
 import '../../data/parsers/field_labels.dart';
+import '../shell/app_back_button.dart';
 
 part 'portal_module_widgets.dart';
 
@@ -181,11 +182,7 @@ class _PortalModulePageState extends ConsumerState<PortalModulePage> {
     final page = _page;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '返回',
-        ),
+        leading: const AppBackButton(),
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(

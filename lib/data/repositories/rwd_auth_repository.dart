@@ -12,6 +12,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 import '../../core/storage/auth_session_storage.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -133,23 +134,15 @@ class RwdAuthRepository implements AuthRepository {
     final message = body is Map
         ? '${body['error_description'] ?? body['error'] ?? body['message'] ?? ''}'
         : '';
-    if (message.contains('鎖') || message.contains('locked')) {
-      return AccountLockedFailure();
-    }
-    if (message.contains('已登入') || message.contains('已簽入')) {
+    if (RegExp(r'鎖|locked|已登入|已簽入|already_logged_in').hasMatch(message)) {
       return AccountLockedFailure();
     }
     return CredentialFailure();
   }
 
   Failure _networkFailure(DioException error) {
-    final type = error.type;
-    if (type == DioExceptionType.connectionTimeout ||
-        type == DioExceptionType.receiveTimeout ||
-        type == DioExceptionType.sendTimeout ||
-        type == DioExceptionType.connectionError) {
-      return NetworkFailure();
-    }
-    return ServerFailure(detail: error.message ?? '登入失敗');
+    logApiFailure(error);
+    // 校方密碼錯誤也是 HTTP 500，必須以回應本文特徵區分。
+    return failureFrom(error, isLogin: true);
   }
 }

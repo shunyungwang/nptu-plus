@@ -15,6 +15,8 @@ class StudentProfile {
     this.name = '',
     this.englishName = '',
     this.studentId = '',
+    this.academicYear = '',
+    this.academicTerm = '',
     this.gender = '',
     this.status = '',
     this.studentType = '',
@@ -46,6 +48,13 @@ class StudentProfile {
 
   /// 學號（A0207A:txtSTUDENT_ID）。
   final String studentId;
+
+  /// 學年度（民國年，例如 `115`；來源：`/user/score/options` 的
+  /// `default_semester.SYEAR`）。
+  final String academicYear;
+
+  /// 學期（`1` 上學期、`2` 下學期）。
+  final String academicTerm;
 
   /// 性別原始值，例如 `1.男`。
   final String gender;
@@ -101,6 +110,13 @@ class StudentProfile {
 
   String get displayName => name.isEmpty ? '未提供姓名' : name;
 
+  /// `115` + `1` → `115 學年度第 1 學期`；缺資料時回傳空字串。
+  String get academicYearLabel {
+    if (academicYear.isEmpty) return '';
+    if (academicTerm.isEmpty) return '$academicYear 學年度';
+    return '$academicYear 學年度第 $academicTerm 學期';
+  }
+
   /// 去掉校務系統的代碼前綴：`1.在學` → `在學`、`01.一般生` → `一般生`。
   String get statusLabel => _withoutCode(status);
   String get studentTypeLabel => _withoutCode(studentType);
@@ -118,6 +134,8 @@ class StudentProfile {
     name: name,
     englishName: englishName,
     studentId: studentId,
+    academicYear: academicYear,
+    academicTerm: academicTerm,
     gender: gender,
     status: status,
     studentType: studentType,

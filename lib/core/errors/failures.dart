@@ -16,9 +16,12 @@ sealed class Failure {
   String toString() => message;
 }
 
-/// 網路不可用 / DNS 失敗 / timeout。
+/// 網路不可用 / DNS 失敗。
 class NetworkFailure extends Failure {
-  NetworkFailure({super.cause}) : super(message: '無法連線到學校系統，請檢查網路狀態。');
+  NetworkFailure({super.cause}) : super(message: '目前沒有網路連線，請確認網路後再試。');
+
+  /// 連線或回應逾時（與「完全沒有網路」分開顯示）。
+  NetworkFailure.timeout({super.cause}) : super(message: '連線逾時，請檢查網路後再試。');
 }
 
 /// 登入頁解析失敗（頁面結構不符預期 — 學校改版）。
@@ -33,13 +36,13 @@ class CaptchaFailure extends Failure {
 
 /// 帳號或密碼錯誤。
 class CredentialFailure extends Failure {
-  CredentialFailure({super.cause}) : super(message: '帳號或密碼不正確。');
+  CredentialFailure({super.cause}) : super(message: '帳號或密碼錯誤，請重新輸入。');
 }
 
 /// 帳號被鎖（同一帳號單一 Session；非正常登出 → 鎖 5 分鐘）。
 class AccountLockedFailure extends Failure {
   AccountLockedFailure({super.cause})
-    : super(message: '帳號已被登入或遭鎖定，請先在別處登出，或稍候 5 分鐘再嘗試。');
+    : super(message: '帳號已被鎖定或已在其他裝置登入，請稍後再試或洽學校。');
 }
 
 /// Session 過期（145 bytes 殼頁樣態 / 轉回登入頁）。
@@ -48,9 +51,16 @@ class SessionExpiredFailure extends Failure {
 }
 
 /// 伺服器錯誤（「執行結果出現異常」頁 / 5xx）。
+///
+/// [detail] 只放可顯示給使用者的校方訊息或自訂說明；未提供時一律使用
+/// 通用訊息，避免把 Dio／例外原始文字帶到畫面。
 class ServerFailure extends Failure {
-  ServerFailure({required String detail, super.cause})
-    : super(message: '學校系統回應異常：$detail');
+  ServerFailure({String? detail, super.cause})
+    : super(
+        message: (detail == null || detail.trim().isEmpty)
+            ? '學校系統暫時無法使用，請稍後再試。'
+            : detail.trim(),
+      );
 }
 
 /// 解析資料失敗（表格不存在 / 格式改變）。

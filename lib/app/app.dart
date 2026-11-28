@@ -191,7 +191,7 @@ class NptuCampusApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
-      title: 'NPTU 校務系統',
+      title: 'NPTU',
       debugShowCheckedModeBanner: false,
       // 日期選擇器等 Material 內建文字使用繁體中文（台灣）。
       locale: const Locale.fromSubtags(

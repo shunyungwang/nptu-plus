@@ -9,9 +9,12 @@
 /// 這套 API 沒有公告資料，公告改由學校公開網站提供。
 library;
 
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 import '../../domain/entities/attendance_overview.dart';
 import '../../domain/entities/course_selection.dart';
 import '../../domain/entities/semester_table.dart';
@@ -20,10 +23,14 @@ import '../../domain/entities/student_profile.dart';
 import 'student_data_api.dart';
 
 class RwdStudentApi implements StudentDataApi {
-  RwdStudentApi(this._dio, {this.onSessionExpired});
+  RwdStudentApi(this._dio, {this.onSessionExpired, this.loadPhoto});
 
   final Dio _dio;
   final void Function()? onSessionExpired;
+
+  /// 學生照片載入器（webap A 卡）。校務系統沒有可用的照片來源時回傳 null。
+  /// 照片只存在記憶體，不寫入檔案或日誌。
+  final Future<Uint8List?> Function()? loadPhoto;
 
   /// RWD API 沒有公告資料；公告頁改為開啟學校公開網站。
   @override
@@ -88,12 +95,39 @@ class RwdStudentApi implements StudentDataApi {
   @override
   Future<StudentProfile> profile() async {
     final info = await _post('/user/info', const {});
+
+    // 學年度取自成績／課表共用的學期選單（default_semester），
+    // 例如 `115` + `1`；取不到時不影響個人資料顯示。
+    var academicYear = '';
+    var academicTerm = '';
+    try {
+      final options = await _semesterOptions();
+      final parts = options.selected.split('-');
+      if (parts.isNotEmpty) academicYear = parts.first.trim();
+      if (parts.length > 1) academicTerm = parts[1].trim();
+    } on Failure {
+      // 學年度是附加資訊，失敗時略過。
+    }
+
+    Uint8List? photo;
+    if (loadPhoto != null) {
+      try {
+        photo = await loadPhoto!();
+      } catch (_) {
+        // 沒有 webap Session 或沒有照片時顯示預設頭像，不影響個資載入。
+        photo = null;
+      }
+    }
+
     return StudentProfile(
       name: jsonText(info['name']),
       studentId: jsonText(info['STUDENT_ID']),
       email: jsonText(info['email']),
       status: jsonText(info['NOW_M_TXT']),
       gender: jsonText(info['SEX_M_TXT']),
+      academicYear: academicYear,
+      academicTerm: academicTerm,
+      photo: photo,
     );
   }
 
@@ -178,8 +212,10 @@ class RwdStudentApi implements StudentDataApi {
     final semesters = _asList(body['semester'])
         .whereType<Map>()
         .map(
-          (option) =>
-              SemesterOption(jsonText(option['value']), jsonText(option['title'])),
+          (option) => SemesterOption(
+            jsonText(option['value']),
+            jsonText(option['title']),
+          ),
         )
         .where((option) => option.value.isNotEmpty)
         .toList();
@@ -245,17 +281,12 @@ class RwdStudentApi implements StudentDataApi {
           onSessionExpired?.call();
           throw SessionExpiredFailure();
         }
-        throw ServerFailure(detail: message.isEmpty ? '$error' : message);
+        throw ServerFailure(detail: message.isEmpty ? null : message);
       }
       return map;
     } on DioException catch (error) {
-      if (error.error is Failure) throw error.error as Failure;
-      if (error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.connectionTimeout ||
-          error.type == DioExceptionType.receiveTimeout) {
-        throw NetworkFailure();
-      }
-      throw ServerFailure(detail: error.message ?? '$path 請求失敗');
+      logApiFailure(error);
+      throw failureFrom(error);
     }
   }
 }

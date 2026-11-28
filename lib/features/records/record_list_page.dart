@@ -3,15 +3,14 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_picker.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../data/datasources/rwd_record_api.dart';
 import '../../domain/entities/semester_table.dart';
+import '../shell/app_back_button.dart';
 
 class RecordListPage extends ConsumerStatefulWidget {
   const RecordListPage({
@@ -40,13 +39,7 @@ class _RecordListPageState extends ConsumerState<RecordListPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        // 這兩頁是底部導覽的分支，從「更多」進來時需要手動提供返回鍵。
-        leading: IconButton(
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(kRouteMore),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: '返回',
-        ),
+        leading: const AppBackButton(),
         title: Text(widget.title),
         actions: [
           IconButton(

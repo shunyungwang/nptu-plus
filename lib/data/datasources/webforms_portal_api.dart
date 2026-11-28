@@ -16,6 +16,7 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../../core/constants/app_constants.dart';
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 import '../parsers/html_to_markdown.dart';
 import '../parsers/webforms_parsers.dart';
 
@@ -296,16 +297,8 @@ class WebFormsPortalApi {
   }
 
   Failure _failure(DioException error) {
-    final cause = error.error;
-    if (cause is Failure) return cause;
-    final type = error.type;
-    if (type == DioExceptionType.connectionError ||
-        type == DioExceptionType.connectionTimeout ||
-        type == DioExceptionType.receiveTimeout ||
-        type == DioExceptionType.sendTimeout) {
-      return NetworkFailure(cause: error);
-    }
-    return ServerFailure(detail: error.message ?? '無法連線校務資訊系統', cause: error);
+    logApiFailure(error);
+    return failureFrom(error);
   }
 }
 

@@ -1,7 +1,8 @@
-package tw.edu.nptu.nptu_campus
+package tw.edu.nptu.campus
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.OpenableColumns
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
@@ -10,11 +11,26 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var pendingFilePickerResult: MethodChannel.Result? = null
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        requestHighestRefreshRate()
+    }
+
+    /** 用裝置支援的最高刷新率繪製，讓拖曳動畫有 120Hz 的滑順感。 */
+    @Suppress("DEPRECATION")
+    private fun requestHighestRefreshRate() {
+        val bestMode = windowManager.defaultDisplay?.supportedModes
+            ?.maxByOrNull { it.refreshRate } ?: return
+        window.attributes = window.attributes.apply {
+            preferredDisplayModeId = bestMode.modeId
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "tw.edu.nptu.nptu_campus/file_picker",
+            "tw.edu.nptu.campus/file_picker",
         ).setMethodCallHandler { call, result ->
             if (call.method != "pickFile") {
                 result.notImplemented()

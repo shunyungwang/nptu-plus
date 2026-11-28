@@ -15,6 +15,7 @@ import 'package:html/dom.dart' show Document, Element;
 import 'package:html/parser.dart' as html_parser;
 
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 import '../parsers/webforms_parsers.dart';
 
 const _leaveApplicationPath = '/Web/B01/B0155APage.aspx';
@@ -324,11 +325,9 @@ class WebFormsLeaveApi {
       );
       return response.data ?? '';
     } on DioException catch (error) {
-      if (error.error is Failure) {
-        if (error.error is SessionExpiredFailure) onSessionExpired?.call();
-        throw error.error as Failure;
-      }
-      rethrow;
+      if (error.error is SessionExpiredFailure) onSessionExpired?.call();
+      logApiFailure(error);
+      throw failureFrom(error);
     }
   }
 
@@ -340,11 +339,9 @@ class WebFormsLeaveApi {
           )).data ??
           '';
     } on DioException catch (error) {
-      if (error.error is Failure) {
-        if (error.error is SessionExpiredFailure) onSessionExpired?.call();
-        throw error.error as Failure;
-      }
-      rethrow;
+      if (error.error is SessionExpiredFailure) onSessionExpired?.call();
+      logApiFailure(error);
+      throw failureFrom(error);
     }
   }
 

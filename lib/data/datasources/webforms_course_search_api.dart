@@ -21,6 +21,7 @@ import 'package:html/parser.dart' as html_parser;
 import '../../core/constants/app_constants.dart';
 import '../../core/network/webforms_client.dart';
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 import '../../core/utils/period_format.dart';
 import '../../domain/entities/semester_table.dart';
 import '../parsers/webforms_parsers.dart';
@@ -262,15 +263,8 @@ class WebFormsCourseSearchApi extends RwdCourseSearchApi {
       _resultHtml = null;
       return ServerFailure(detail: '查詢逾時，請再操作一次。');
     }
-    if (error.error is Failure) return error.error as Failure;
-    final type = error.type;
-    if (type == DioExceptionType.connectionError ||
-        type == DioExceptionType.connectionTimeout ||
-        type == DioExceptionType.receiveTimeout ||
-        type == DioExceptionType.sendTimeout) {
-      return NetworkFailure(cause: error);
-    }
-    return ServerFailure(detail: error.message ?? '無法連線校務系統', cause: error);
+    logApiFailure(error);
+    return failureFrom(error);
   }
 }
 

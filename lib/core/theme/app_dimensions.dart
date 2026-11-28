@@ -11,8 +11,11 @@ abstract final class AppDimensions {
   /// 頁面左右邊距（全站統一）。
   static const double pagePadding = 20;
 
-  /// 頁面底部留白（避開手勢區／導覽列）。
-  static const double pageBottomPadding = 40;
+  /// 頁面底部留白（避開手勢區／浮動導覽列）。
+  ///
+  /// 浮動膠囊高 64、離底部 12，再加上系統安全區緩衝；留白不足時
+  /// 捲到最底的最後一個選項會被膠囊遮住。
+  static const double pageBottomPadding = 136;
 
   /// 頁面內容起點（AppBar 下方）。
   static const double pageTopPadding = 8;

@@ -7,12 +7,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nptu_campus/app/providers.dart';
 import 'package:nptu_campus/core/network/providers.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
 import 'package:nptu_campus/data/datasources/webforms_module_api.dart';
 import 'package:nptu_campus/data/datasources/webforms_portal_api.dart';
 import 'package:nptu_campus/features/portal/portal_module_page.dart';
 import 'package:nptu_campus/features/portal/portal_widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 String _read(String path) =>
     utf8.decode(File(path).readAsBytesSync(), allowMalformed: true);
@@ -62,23 +64,29 @@ void main() {
     addTearDown(tester.view.reset);
 
     final groups = parsePortalMenu(_read('analysis/crawl/menutree.html'));
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     PortalMenuGroup? opened;
     PortalMenuEntry? picked;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildLightTheme(),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => ListView(
-              children: [
-                PortalMenuGrid(
-                  groups: groups,
-                  onOpenGroup: (group) {
-                    opened = group;
-                    showMenuGroupSheet(context, group, (e) => picked = e);
-                  },
-                ),
-              ],
+      // 功能面板右側有「加入快速存取」的星號，需要 ProviderScope。
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: MaterialApp(
+          theme: buildLightTheme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ListView(
+                children: [
+                  PortalMenuGrid(
+                    groups: groups,
+                    onOpenGroup: (group) {
+                      opened = group;
+                      showMenuGroupSheet(context, group, (e) => picked = e);
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),

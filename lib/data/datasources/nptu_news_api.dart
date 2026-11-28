@@ -12,6 +12,7 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../../core/constants/app_constants.dart';
 import '../../core/errors/failures.dart';
+import '../../core/network/api_error_mapper.dart';
 
 /// 公告分類（標籤 + 校方頁面的分類編號）。
 class NewsCategory {
@@ -115,8 +116,8 @@ class NptuNewsApi {
       }
       body = data;
     } on DioException catch (error) {
-      if (error.error is Failure) throw error.error as Failure;
-      throw NetworkFailure();
+      logApiFailure(error);
+      throw failureFrom(error);
     }
 
     final document = html_parser.parse(body);
