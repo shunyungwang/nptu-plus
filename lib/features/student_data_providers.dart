@@ -14,6 +14,7 @@ import '../app/providers.dart';
 import '../core/demo/demo_data.dart';
 import '../core/demo/demo_mode.dart';
 import '../core/network/providers.dart';
+import '../data/datasources/nptu_activity_api.dart';
 import '../data/datasources/nptu_news_api.dart';
 import '../data/datasources/rwd_course_search_api.dart';
 import '../data/datasources/webforms_course_search_api.dart';
@@ -85,6 +86,11 @@ final learningAlertProvider = FutureProvider.family<StudentRecordData, String?>(
 
 /// 學校公開公告（爬取公開網站，不需要校務 Session）。
 final newsApiProvider = Provider<NptuNewsApi>((ref) => NptuNewsApi());
+
+/// 校內活動報名（公開列表，不需要校務 Session）。
+final activityApiProvider = Provider<NptuActivityApi>(
+  (ref) => NptuActivityApi(),
+);
 
 final announcementsProvider = FutureProvider((ref) async {
   if (ref.watch(demoModeProvider)) return demoAnnouncements;

@@ -10,6 +10,24 @@ import 'layout_catalog.dart';
 const String _navItemsKey = 'ui.nav_items';
 const String _quickActionsKey = 'ui.quick_actions';
 
+/// 一次性預設值遷移：只在使用者仍沿用舊預設時換成新預設，
+/// 自訂過的導覽列或常用功能不會被覆蓋。
+const String _defaultsRevisionKey = 'ui.defaults.revision_3';
+
+const List<String> _previousNavDefaults = [
+  'home',
+  'timetable',
+  'grades',
+  'announcements',
+  'more',
+];
+
+const List<List<String>> _previousQuickDefaults = [
+  ['attendance', 'courseSelection', 'leave', 'profile'],
+  ['attendance', 'courseSelection', 'leave', 'profile', 'portal'],
+  ['attendance', 'courseSelection', 'leave', 'profile', 'portal', 'activities'],
+];
+
 /// 底部導覽目前顯示的項目 id（最多 [kMaxNavItems] 個，順序即顯示順序）。
 final navItemsProvider = NotifierProvider<NavItemsController, List<String>>(
   NavItemsController.new,
@@ -17,12 +35,16 @@ final navItemsProvider = NotifierProvider<NavItemsController, List<String>>(
 
 class NavItemsController extends Notifier<List<String>> {
   @override
-  List<String> build() => _loadIds(
-    ref.read(sharedPreferencesProvider),
-    _navItemsKey,
-    kDefaultNavItems,
-    maxCount: kMaxNavItems,
-  );
+  List<String> build() {
+    final prefs = ref.read(sharedPreferencesProvider);
+    _migrateLayoutDefaults(prefs);
+    return _loadIds(
+      prefs,
+      _navItemsKey,
+      kDefaultNavItems,
+      maxCount: kMaxNavItems,
+    );
+  }
 
   /// 儲存導覽列項目；超過上限或重複時不變更。
   bool save(List<String> ids) {
@@ -59,11 +81,11 @@ final quickActionsProvider =
 
 class QuickActionsController extends Notifier<List<String>> {
   @override
-  List<String> build() => _loadIds(
-    ref.read(sharedPreferencesProvider),
-    _quickActionsKey,
-    kDefaultQuickActionIds,
-  );
+  List<String> build() {
+    final prefs = ref.read(sharedPreferencesProvider);
+    _migrateLayoutDefaults(prefs);
+    return _loadIds(prefs, _quickActionsKey, kDefaultQuickActionIds);
+  }
 
   void save(List<String> ids) {
     final valid = _normalize(ids) ?? const <String>[];
@@ -74,6 +96,37 @@ class QuickActionsController extends Notifier<List<String>> {
   }
 
   void reset() => save(kDefaultQuickActionIds);
+}
+
+/// 舊版預設值只在「完全等於舊預設」時才更新，避免蓋掉使用者的自訂配置。
+void _migrateLayoutDefaults(SharedPreferences prefs) {
+  if (prefs.getBool(_defaultsRevisionKey) ?? false) return;
+
+  final nav = prefs.getString(_navItemsKey);
+  if (nav != null && _sameIds(nav, _previousNavDefaults)) {
+    prefs.setString(_navItemsKey, kDefaultNavItems.join(','));
+  }
+
+  final quick = prefs.getString(_quickActionsKey);
+  if (quick != null &&
+      _previousQuickDefaults.any((ids) => _sameIds(quick, ids))) {
+    prefs.setString(_quickActionsKey, kDefaultQuickActionIds.join(','));
+  }
+
+  prefs.setBool(_defaultsRevisionKey, true);
+}
+
+bool _sameIds(String raw, List<String> ids) {
+  final parsed = raw
+      .split(',')
+      .map((value) => value.trim())
+      .where((value) => value.isNotEmpty)
+      .toList();
+  if (parsed.length != ids.length) return false;
+  for (var index = 0; index < ids.length; index++) {
+    if (parsed[index] != ids[index]) return false;
+  }
+  return true;
 }
 
 /// 過濾未知 id、去重；`maxCount` 不為 null 且超過上限時回傳 null。

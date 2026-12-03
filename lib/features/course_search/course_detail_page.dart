@@ -106,51 +106,79 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    return AppCard(
+      padding: EdgeInsets.zero,
+      clip: true,
+      child: ExpansionTile(
+        key: PageStorageKey<String>('course-section-${section.title}'),
+        // 只有「課程資訊」預設展開，其餘欄位收折。
+        initiallyExpanded: section.title == '課程資訊',
+        maintainState: true,
+        tilePadding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.cardPadding,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(
+          AppDimensions.cardPadding,
+          0,
+          AppDimensions.cardPadding,
+          AppDimensions.cardPadding,
+        ),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: theme.colorScheme.onSurfaceVariant,
+        collapsedIconColor: theme.colorScheme.onSurfaceVariant,
+        title: Text(
+          section.title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        children: [_content(theme)],
+      ),
+    );
+  }
+
+  Widget _content(ThemeData theme) {
     final content = section.content.replaceAll('\r\n', '\n').trim();
     final fields = _isKeyValueSection(section.title)
         ? _parseFields(content)
         : null;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            section.title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+    if (content.isEmpty) {
+      return Text('沒有資訊', style: theme.textTheme.bodySmall);
+    }
+    if (fields == null) {
+      return SelectableText(
+        content,
+        style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in fields)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(entry.key, style: theme.textTheme.bodySmall),
+                ),
+                const SizedBox(width: AppSpacing.s),
+                Expanded(
+                  child: SelectableText(
+                    entry.value,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: AppSpacing.s),
-          if (content.isEmpty)
-            Text('沒有資訊', style: theme.textTheme.bodySmall)
-          else if (fields != null)
-            for (final entry in fields)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 96,
-                      child: Text(entry.key, style: theme.textTheme.bodySmall),
-                    ),
-                    const SizedBox(width: AppSpacing.s),
-                    Expanded(
-                      child: SelectableText(
-                        entry.value,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-          else
-            SelectableText(
-              content,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
-            ),
-        ],
-      ),
+      ],
     );
   }
 

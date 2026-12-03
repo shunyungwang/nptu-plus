@@ -76,4 +76,20 @@ class AppConstants {
     return 'https://www.nptu.edu.tw/p/422-1000-$categoryId-$page.php'
         '?Lang=zh-tw';
   }
+
+  // ---- 活動報名系統（webap 下的獨立 ASP.NET 子系統）----
+  /// 活動報名系統首頁。
+  static const String activitySiteUrl = 'https://webap.nptu.edu.tw/aes/';
+
+  /// 公開的活動列表頁（ASP.NET GridView，不需登入）。
+  static const String activityListUrl =
+      'https://webap.nptu.edu.tw/aes/aes/aee0010.aspx';
+
+  /// 活動詳情頁（校方以彈出視窗開啟）。
+  static String activityDetailUrl(String id) =>
+      'https://webap.nptu.edu.tw/aes/aes/AEE0010_1.aspx?AsSN=$id';
+
+  /// 活動報名頁。
+  static String activitySignupUrl(String id) =>
+      'https://webap.nptu.edu.tw/aes/aes/AEE0010.aspx?ASSN=$id';
 }

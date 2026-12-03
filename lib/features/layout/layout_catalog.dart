@@ -87,8 +87,7 @@ const List<AppDestination> kDestinations = [
   ),
   AppDestination(
     id: 'courseSelection',
-    label: '選課查詢',
-    shortLabel: '選課',
+    label: '選課結果查詢',
     icon: Icons.class_outlined,
     selectedIcon: Icons.class_,
     branch: 6,
@@ -155,6 +154,14 @@ const List<AppDestination> kDestinations = [
     branch: 13,
     route: kRoutePortal,
   ),
+  AppDestination(
+    id: 'activities',
+    label: '活動報名',
+    icon: Icons.how_to_reg_outlined,
+    selectedIcon: Icons.how_to_reg,
+    branch: 14,
+    route: kRouteActivities,
+  ),
 ];
 
 /// 預設的底部導覽（五個分頁）。
@@ -162,7 +169,7 @@ const List<String> kDefaultNavItems = [
   'home',
   'timetable',
   'grades',
-  'announcements',
+  'portal',
   'more',
 ];
 
@@ -172,7 +179,7 @@ const List<String> kDefaultQuickActionIds = [
   'courseSelection',
   'leave',
   'profile',
-  'portal',
+  'activities',
 ];
 
 AppDestination? destinationById(String id) {

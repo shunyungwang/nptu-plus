@@ -10,6 +10,7 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/theme_provider.dart';
 import 'providers.dart';
 import 'router.dart';
+import '../features/activities/activities_page.dart';
 import '../features/announcements/announcements_page.dart';
 import '../features/attendance/attendance_page.dart';
 import '../features/auth/login_page.dart';
@@ -161,6 +162,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: kRoutePortal,
                 builder: (_, _) => const PortalPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteActivities,
+                builder: (_, _) => const ActivitiesPage(),
               ),
             ],
           ),
