@@ -12,7 +12,7 @@ const String _quickActionsKey = 'ui.quick_actions';
 
 /// 一次性預設值遷移：只在使用者仍沿用舊預設時換成新預設，
 /// 自訂過的導覽列或常用功能不會被覆蓋。
-const String _defaultsRevisionKey = 'ui.defaults.revision_3';
+const String _defaultsRevisionKey = 'ui.defaults.revision_4';
 
 const List<String> _previousNavDefaults = [
   'home',
@@ -26,6 +26,7 @@ const List<List<String>> _previousQuickDefaults = [
   ['attendance', 'courseSelection', 'leave', 'profile'],
   ['attendance', 'courseSelection', 'leave', 'profile', 'portal'],
   ['attendance', 'courseSelection', 'leave', 'profile', 'portal', 'activities'],
+  ['attendance', 'courseSelection', 'leave', 'profile', 'activities'],
 ];
 
 /// 底部導覽目前顯示的項目 id（最多 [kMaxNavItems] 個，順序即顯示順序）。

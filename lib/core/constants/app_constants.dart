@@ -77,6 +77,11 @@ class AppConstants {
         '?Lang=zh-tw';
   }
 
+  // ---- 課務組公開行事曆 ----
+  /// 課務組「行事曆」頁（學年公告列表與互動行事曆 iframe）。
+  static const String calendarSiteUrl =
+      'https://cud.nptu.edu.tw/p/412-1065-4687.php?Lang=zh-tw';
+
   // ---- 活動報名系統（webap 下的獨立 ASP.NET 子系統）----
   /// 活動報名系統首頁。
   static const String activitySiteUrl = 'https://webap.nptu.edu.tw/aes/';

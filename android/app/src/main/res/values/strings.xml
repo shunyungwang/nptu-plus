@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_calendar_name">NPTU+ 今天行事曆</string>
+    <string name="widget_calendar_description">顯示今天所有行事曆事項</string>
+    <string name="widget_timetable_name">NPTU+ 整週課表</string>
+    <string name="widget_timetable_description">一週七天並排的課表</string>
+    <string name="widget_month_calendar_name">NPTU+ 當月行事曆</string>
+    <string name="widget_month_calendar_description">顯示當月日期，今天以不同背景標示</string>
+</resources>

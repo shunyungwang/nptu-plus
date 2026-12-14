@@ -12,6 +12,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../shell/app_back_button.dart';
+import '../widgets/widget_bridge.dart';
 
 const List<(ThemeMode, String, IconData)> kThemeOptions = [
   (ThemeMode.light, '淺色（Pure White）', Icons.light_mode_outlined),
@@ -42,6 +43,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       warning = true;
     } finally {
       if (mounted) setState(() => _signingOut = false);
+    }
+    if (!mounted) return;
+    try {
+      await WidgetBridge.clearTimetable();
+    } catch (_) {
+      // 桌面小工具不是必要功能；沒有原生頻道時不影響登出。
     }
     if (!mounted) return;
     if (warning) {
@@ -212,7 +219,7 @@ class _AboutCard extends StatelessWidget {
               horizontal: AppDimensions.cardPadding,
             ),
             title: Text('版本', style: theme.textTheme.bodyMedium),
-            trailing: Text('1.0.1+2', style: theme.textTheme.bodySmall),
+            trailing: Text('1.1.0+3', style: theme.textTheme.bodySmall),
           ),
           const Divider(height: 1),
           ListTile(

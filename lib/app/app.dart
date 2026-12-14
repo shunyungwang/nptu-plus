@@ -14,6 +14,7 @@ import '../features/activities/activities_page.dart';
 import '../features/announcements/announcements_page.dart';
 import '../features/attendance/attendance_page.dart';
 import '../features/auth/login_page.dart';
+import '../features/calendar/calendar_page.dart';
 import '../features/course_search/course_detail_page.dart';
 import '../features/course_search/course_search_page.dart';
 import '../features/course_selection/course_selection_page.dart';
@@ -173,6 +174,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: kRouteCalendar,
+                builder: (_, _) => const CalendarPage(),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
@@ -200,7 +209,7 @@ class NptuCampusApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
-      title: 'NPTU',
+      title: 'NPTU+',
       debugShowCheckedModeBanner: false,
       // 日期選擇器等 Material 內建文字使用繁體中文（台灣）。
       locale: const Locale.fromSubtags(

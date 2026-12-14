@@ -162,6 +162,14 @@ const List<AppDestination> kDestinations = [
     branch: 14,
     route: kRouteActivities,
   ),
+  AppDestination(
+    id: 'calendar',
+    label: '行事曆',
+    icon: Icons.calendar_today_outlined,
+    selectedIcon: Icons.calendar_today,
+    branch: 15,
+    route: kRouteCalendar,
+  ),
 ];
 
 /// 預設的底部導覽（五個分頁）。
@@ -180,6 +188,7 @@ const List<String> kDefaultQuickActionIds = [
   'leave',
   'profile',
   'activities',
+  'calendar',
 ];
 
 AppDestination? destinationById(String id) {

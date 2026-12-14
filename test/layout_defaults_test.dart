@@ -35,10 +35,11 @@ void main() {
       'leave',
       'profile',
       'activities',
+      'calendar',
     ]);
   });
 
-  test('上一版四個預設常用功能會補上活動報名', () async {
+  test('上一版四個預設常用功能會補上活動報名與行事曆', () async {
     final container = await _container({
       'ui.nav_items': 'home,timetable,grades,portal,more',
       'ui.quick_actions': 'attendance,courseSelection,leave,profile',
@@ -57,6 +58,52 @@ void main() {
       'leave',
       'profile',
       'activities',
+      'calendar',
+    ]);
+  });
+
+  test('上一版五個預設常用功能會補上行事曆', () async {
+    final container = await _container({
+      'ui.nav_items': 'home,timetable,grades,portal,more',
+      'ui.quick_actions': 'attendance,courseSelection,leave,profile,activities',
+    });
+
+    expect(container.read(quickActionsProvider), [
+      'attendance',
+      'courseSelection',
+      'leave',
+      'profile',
+      'activities',
+      'calendar',
+    ]);
+  });
+
+  test('全新安裝的預設常用功能包含行事曆', () async {
+    final container = await _container({});
+
+    expect(container.read(quickActionsProvider), [
+      'attendance',
+      'courseSelection',
+      'leave',
+      'profile',
+      'activities',
+      'calendar',
+    ]);
+  });
+
+  test('已跑過上一版遷移的預設仍會補上行事曆', () async {
+    final container = await _container({
+      'ui.defaults.revision_3': true,
+      'ui.quick_actions': 'attendance,courseSelection,leave,profile,activities',
+    });
+
+    expect(container.read(quickActionsProvider), [
+      'attendance',
+      'courseSelection',
+      'leave',
+      'profile',
+      'activities',
+      'calendar',
     ]);
   });
 

@@ -7,6 +7,10 @@ import android.provider.OpenableColumns
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
+import org.json.JSONObject
+import tw.edu.nptu.campus.widgets.WidgetStore
+import tw.edu.nptu.campus.widgets.WidgetUpdates
 
 class MainActivity : FlutterActivity() {
     private var pendingFilePickerResult: MethodChannel.Result? = null
@@ -57,6 +61,49 @@ class MainActivity : FlutterActivity() {
             } catch (error: Exception) {
                 pendingFilePickerResult = null
                 result.error("picker_unavailable", error.message, null)
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "tw.edu.nptu.campus/widgets",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "saveCalendar" -> {
+                    val month = call.argument<String>("month") ?: ""
+                    val events = call.argument<String>("events") ?: "[]"
+                    if (month.isBlank()) {
+                        result.error("invalid_month", "Month is required.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        JSONArray(events)
+                    } catch (error: Exception) {
+                        result.error("invalid_events", error.message, null)
+                        return@setMethodCallHandler
+                    }
+                    WidgetStore.saveCalendar(this, month, events)
+                    WidgetUpdates.updateAll(this)
+                    result.success(null)
+                }
+                "saveTimetable" -> {
+                    val days = call.argument<String>("days") ?: "{}"
+                    try {
+                        JSONObject(days)
+                    } catch (error: Exception) {
+                        result.error("invalid_timetable", error.message, null)
+                        return@setMethodCallHandler
+                    }
+                    WidgetStore.saveTimetable(this, days)
+                    WidgetUpdates.updateAll(this)
+                    result.success(null)
+                }
+                "clearTimetable" -> {
+                    WidgetStore.clearTimetable(this)
+                    WidgetUpdates.updateAll(this)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
             }
         }
     }

@@ -7,6 +7,8 @@
 /// 4. 嘗試還原上次登入（secure storage 的 `.PaAuth` + 伺服器端校驗）。
 library;
 
+import 'dart:async';
+
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/network/providers.dart';
+import 'features/widgets/widget_sync_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +74,7 @@ class _BootstrapState extends ConsumerState<_Bootstrap> {
   }
 
   Future<void> _restoreSession() async {
+    var loggedIn = false;
     try {
       final repo = ref.read(authRepositoryProvider);
       final ok = await repo.restoreSession();
@@ -79,11 +83,16 @@ class _BootstrapState extends ConsumerState<_Bootstrap> {
             await ref.read(authSessionStorageProvider).readAccount() ?? '';
         // 還原時同樣走 Session 世代，確保資料 Provider 以該帳號重取。
         ref.read(authStatusProvider.notifier).restore(account: account);
+        loggedIn = true;
       }
     } catch (_) {
       // 還原失效 → 未登入，UI 走登入流程。
     } finally {
       ref.read(appReadyProvider.notifier).ready();
+      if (loggedIn) {
+        // 不阻塞啟動；讓桌面小工具在背景取得最新行事曆與課表。
+        unawaited(ref.read(widgetSyncProvider).syncAll());
+      }
     }
   }
 

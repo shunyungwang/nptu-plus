@@ -13,6 +13,7 @@ import '../../app/router.dart' as routes;
 import '../../core/errors/failures.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
+import '../widgets/widget_sync_service.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -50,7 +51,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             account: _accountController.text.trim(),
             password: _passwordController.text,
           );
-      if (mounted) context.go(routes.kRouteDashboard);
+      if (mounted) {
+        unawaited(ref.read(widgetSyncProvider).syncAll());
+        context.go(routes.kRouteDashboard);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = _describeError(error));

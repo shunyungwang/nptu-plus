@@ -15,6 +15,7 @@ import '../core/demo/demo_data.dart';
 import '../core/demo/demo_mode.dart';
 import '../core/network/providers.dart';
 import '../data/datasources/nptu_activity_api.dart';
+import '../data/datasources/nptu_calendar_api.dart';
 import '../data/datasources/nptu_news_api.dart';
 import '../data/datasources/rwd_course_search_api.dart';
 import '../data/datasources/webforms_course_search_api.dart';
@@ -90,6 +91,11 @@ final newsApiProvider = Provider<NptuNewsApi>((ref) => NptuNewsApi());
 /// 校內活動報名（公開列表，不需要校務 Session）。
 final activityApiProvider = Provider<NptuActivityApi>(
   (ref) => NptuActivityApi(),
+);
+
+/// 課務組學年行事曆（公開頁面，不需要校務 Session）。
+final calendarApiProvider = Provider<NptuCalendarApi>(
+  (ref) => NptuCalendarApi(),
 );
 
 final announcementsProvider = FutureProvider((ref) async {

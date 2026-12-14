@@ -23,3 +23,4 @@ const String kRouteRewardPunish = '/reward-punish';
 const String kRouteLearningAlert = '/learning-alert';
 const String kRoutePortal = '/portal';
 const String kRouteActivities = '/activities';
+const String kRouteCalendar = '/calendar';

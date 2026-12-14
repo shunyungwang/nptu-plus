@@ -1,6 +1,8 @@
 /// 課表：以「時間軸」為主體的易讀版面。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/utils/course_format.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../student_data_providers.dart';
+import '../widgets/widget_bridge.dart';
 
 const _days = <String>['一', '二', '三', '四', '五', '六', '日'];
 
@@ -44,6 +47,7 @@ class TimetablePage extends ConsumerStatefulWidget {
 
 class _TimetablePageState extends ConsumerState<TimetablePage> {
   late int _selectedDay;
+  List<Map<String, String>>? _syncedCourses;
 
   @override
   void initState() {
@@ -74,6 +78,10 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
           onRetry: () => ref.invalidate(coursesProvider),
         ),
         data: (courses) {
+          if (!identical(_syncedCourses, courses)) {
+            _syncedCourses = courses;
+            unawaited(_saveToWidget(courses));
+          }
           final bySlot = <String, List<Map<String, String>>>{};
           var count = 0;
           for (final course in courses) {
@@ -138,6 +146,14 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
         },
       ),
     );
+  }
+
+  Future<void> _saveToWidget(List<Map<String, String>> courses) async {
+    try {
+      await WidgetBridge.saveTimetable(courses);
+    } catch (_) {
+      // 桌面小工具不是必要功能；沒有原生頻道時不影響課表頁。
+    }
   }
 }
 
