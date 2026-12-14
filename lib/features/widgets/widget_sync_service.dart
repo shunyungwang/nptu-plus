@@ -72,8 +72,12 @@ class WidgetSyncService {
   }
 
   /// 讀取已登入帳號的課表，寫入小工具。
+  ///
+  /// 空清單不覆蓋小工具既有資料：校務系統偶爾回傳空結果，
+  /// 不該因此把桌面上好好的課表清空。
   Future<int> syncTimetable() async {
     final courses = await _ref.read(coursesProvider.future);
+    if (courses.isEmpty) return 0;
     await WidgetBridge.saveTimetable(courses);
     return courses.length;
   }

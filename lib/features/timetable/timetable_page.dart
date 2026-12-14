@@ -149,6 +149,8 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
   }
 
   Future<void> _saveToWidget(List<Map<String, String>> courses) async {
+    // 沒有課程時不覆蓋小工具既有資料。
+    if (courses.isEmpty) return;
     try {
       await WidgetBridge.saveTimetable(courses);
     } catch (_) {

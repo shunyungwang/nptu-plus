@@ -2,116 +2,162 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:baselineAligned="false"
-    android:orientation="horizontal"
-    android:paddingTop="2dp"
-    android:paddingBottom="2dp">
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="46dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingEnd="3dp">
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+
+        <LinearLayout
+            android:layout_width="52dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingEnd="3dp">
+
+            <TextView
+                android:id="@+id/row_period"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FF111111"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/row_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="1dp"
+                android:paddingTop="1dp"
+                android:textColor="#FF5F6368"
+                android:textSize="8sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/row_period"
-            android:layout_width="match_parent"
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#33808080" />
+
+        <TextView
+            android:id="@+id/cell_1"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="6"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
             android:textColor="#FF111111"
-            android:textSize="9sp"
-            android:textStyle="bold" />
+            android:textSize="9sp" />
 
         <TextView
-            android:id="@+id/row_time"
-            android:layout_width="match_parent"
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#33808080" />
+
+        <TextView
+            android:id="@+id/cell_2"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:lineSpacingExtra="1dp"
-            android:paddingTop="1dp"
-            android:textColor="#FF5F6368"
-            android:textSize="7sp" />
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="6"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:textColor="#FF111111"
+            android:textSize="9sp" />
+
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#33808080" />
+
+        <TextView
+            android:id="@+id/cell_3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="6"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:textColor="#FF111111"
+            android:textSize="9sp" />
+
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#33808080" />
+
+        <TextView
+            android:id="@+id/cell_4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="6"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:textColor="#FF111111"
+            android:textSize="9sp" />
+
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#33808080" />
+
+        <TextView
+            android:id="@+id/cell_5"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="6"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:textColor="#FF111111"
+            android:textSize="9sp" />
+
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#33808080" />
+
+        <TextView
+            android:id="@+id/cell_6"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="6"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:textColor="#FF111111"
+            android:textSize="9sp" />
+
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#33808080" />
+
+        <TextView
+            android:id="@+id/cell_7"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="6"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:textColor="#FF111111"
+            android:textSize="9sp" />
     </LinearLayout>
 
     <TextView
-        android:id="@+id/cell_1"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="6"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp"
-        android:textColor="#FF111111"
-        android:textSize="8sp" />
-
-    <TextView
-        android:id="@+id/cell_2"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="6"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp"
-        android:textColor="#FF111111"
-        android:textSize="8sp" />
-
-    <TextView
-        android:id="@+id/cell_3"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="6"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp"
-        android:textColor="#FF111111"
-        android:textSize="8sp" />
-
-    <TextView
-        android:id="@+id/cell_4"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="6"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp"
-        android:textColor="#FF111111"
-        android:textSize="8sp" />
-
-    <TextView
-        android:id="@+id/cell_5"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="6"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp"
-        android:textColor="#FF111111"
-        android:textSize="8sp" />
-
-    <TextView
-        android:id="@+id/cell_6"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="6"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp"
-        android:textColor="#FF111111"
-        android:textSize="8sp" />
-
-    <TextView
-        android:id="@+id/cell_7"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="6"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp"
-        android:textColor="#FF111111"
-        android:textSize="8sp" />
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#33808080" />
 </LinearLayout>
