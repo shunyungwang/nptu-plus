@@ -11,6 +11,7 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../../core/errors/failures.dart';
 import '../../core/network/api_error_mapper.dart';
+import '../../core/network/webforms_client.dart';
 import '../parsers/field_labels.dart';
 import '../parsers/webforms_parsers.dart';
 
@@ -209,7 +210,8 @@ class WebFormsModuleApi {
 
   Future<String> _get(String url) async {
     try {
-      final response = await _dio.get<String>(
+      final response = await webFormsSend<String>(
+        _dio,
         url,
         options: Options(responseType: ResponseType.plain),
       );
@@ -221,8 +223,10 @@ class WebFormsModuleApi {
 
   Future<String> _post(String url, Map<String, String> fields) async {
     try {
-      final response = await _dio.post<String>(
+      final response = await webFormsSend<String>(
+        _dio,
         url,
+        method: 'POST',
         data: fields,
         options: Options(
           contentType: Headers.formUrlEncodedContentType,

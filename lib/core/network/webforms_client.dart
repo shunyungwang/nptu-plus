@@ -105,8 +105,9 @@ class _TolerantCookieManager extends CookieManager {
       try {
         Cookie.fromSetCookieValue(raw);
         validCookies.add(raw);
-      } on FormatException {
-        // Ignore this malformed header, but continue storing other cookies.
+      } catch (_) {
+        // Ignore this malformed header (FormatException 或 HttpException)，
+        // 但繼續儲存其他正常的 cookie。
       }
     }
     response.headers.set('set-cookie', validCookies);
@@ -124,11 +125,18 @@ class _LoginExpiredInterceptor extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
+    final status = response.statusCode ?? 200;
+    // 3xx 是負載平衡轉址（webap ↔ webap2），交給 webFormsSend 跟隨，
+    // 不能當成登入過期。
+    if (status >= 300 && status < 400) {
+      handler.next(response);
+      return;
+    }
     final data = response.data;
     final path = response.requestOptions.uri.path.toLowerCase();
     final isPublicAuthPage =
-        path == Uri.parse(AppConstants.loginPagePath).path.toLowerCase() ||
-        path == AppConstants.captchaImagePath.toLowerCase();
+        path.endsWith('/secure/default.aspx') ||
+        path.endsWith('/modules/captchacreator.aspx');
     if (!isPublicAuthPage &&
         data is String &&
         data.length < 512 &&
@@ -145,4 +153,112 @@ class _LoginExpiredInterceptor extends Interceptor {
     }
     handler.next(response);
   }
+}
+
+// ---- 站台路由（負載平衡） -------------------------------------------------
+
+const String _siteKey = 'webforms.site';
+
+Uri _defaultSite() => Uri.parse('${AppConstants.baseUrl}/Web/');
+
+/// 是否為校務系統主機（webap、webap2…）。
+bool isWebApHost(String host) =>
+    RegExp(r'^webap\d*\.nptu\.edu\.tw$', caseSensitive: false).hasMatch(host);
+
+/// 目前實際服務的校務站台（`scheme://host/前綴/`）。
+///
+/// 2026-12 起校務系統加上負載平衡：入口會 302 轉到 `webap` 或 `webap2`，
+/// 站台前綴也會在 `/Web`、`/web1`… 之間變動。記住上次轉到的站台，
+/// 後續請求才會送到同一個主機與前綴，Session cookie 才不會遺失。
+Uri webFormsSite(Dio dio) {
+  final stored = dio.options.extra[_siteKey];
+  return stored is Uri ? stored : _defaultSite();
+}
+
+/// 把校務路徑（`/Web/...`）或任何 webap 主機的網址，換成目前站台的網址。
+Uri webFormsResolve(Dio dio, String url) {
+  final site = webFormsSite(dio);
+  final target = Uri.tryParse(url.trim());
+  if (target == null) return site;
+  if (target.hasScheme && !isWebApHost(target.host)) return target;
+  final relative = _relativePath(target.path, site);
+  if (relative == null) {
+    return target.hasScheme
+        ? target
+        : site.resolve(target.path.replaceFirst(RegExp(r'^/+'), ''));
+  }
+  return site.resolveUri(
+    Uri(path: relative, query: target.hasQuery ? target.query : null),
+  );
+}
+
+String? _relativePath(String path, Uri site) {
+  if (path.toLowerCase().startsWith(site.path.toLowerCase())) {
+    return path.substring(site.path.length);
+  }
+  final match = RegExp(r'^/[Ww]eb\d?/(.*)$').firstMatch(path);
+  return match?.group(1);
+}
+
+/// 送出請求並自動跟隨 302；每次轉址都更新站台（主機與前綴）。
+Future<Response<T>> webFormsSend<T>(
+  Dio dio,
+  String url, {
+  String method = 'GET',
+  Object? data,
+  Options? options,
+}) async {
+  var uri = webFormsResolve(dio, url);
+  var requestMethod = method;
+  Object? requestData = data;
+  var requestOptions = options;
+  Response<T>? last;
+  for (var hop = 0; hop <= 6; hop++) {
+    final response = await dio.requestUri<T>(
+      uri,
+      data: requestData,
+      options: (requestOptions ?? Options()).copyWith(
+        method: requestMethod,
+        followRedirects: false,
+        validateStatus: (status) => status != null && status < 400,
+      ),
+    );
+    last = response;
+    final status = response.statusCode ?? 200;
+    final location = response.headers.value('location');
+    if (status < 300 || status >= 400 || location == null) return response;
+    final next = uri.resolve(location);
+    _adoptSite(dio, uri, next);
+    uri = webFormsResolve(dio, next.toString());
+    // 跟瀏覽器一樣：轉址後一律用 GET 重新取得頁面（不重送表單）。
+    requestMethod = 'GET';
+    requestData = null;
+    requestOptions = Options(
+      headers: requestOptions?.headers,
+      responseType: requestOptions?.responseType,
+    );
+  }
+  return last!;
+}
+
+/// 從轉址目標學到新的站台：主機可能換成 webap2，路徑前綴可能換成 /Web1/。
+void _adoptSite(Dio dio, Uri requested, Uri next) {
+  if (!isWebApHost(next.host)) return;
+  final site = webFormsSite(dio);
+  final relative = _relativePath(requested.path, site) ?? '';
+  final nextPath = next.path;
+  final tail = relative.isEmpty ? '' : '/$relative';
+  if (tail.isNotEmpty && nextPath.toLowerCase().endsWith(tail.toLowerCase())) {
+    final prefix = nextPath.substring(0, nextPath.length - relative.length);
+    dio.options.extra[_siteKey] = Uri.parse(
+      '${next.scheme}://${next.authority}'
+      '${prefix.endsWith('/') ? prefix : '$prefix/'}',
+    );
+    return;
+  }
+  dio.options.extra[_siteKey] = site.replace(
+    scheme: next.scheme,
+    host: next.host,
+    port: next.port,
+  );
 }

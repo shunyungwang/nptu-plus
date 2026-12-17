@@ -215,27 +215,10 @@ class WebFormsCourseSearchApi extends RwdCourseSearchApi {
   bool _expired(String html) =>
       isRedirectShell(html) || html.contains('未檢測到您的登入資訊');
 
-  /// 共用的 WebForms Dio 不自動轉址（登入流程需要看原始回應），
-  /// 這裡自己跟隨 302，轉址後一律改用 GET（與瀏覽器相同）。
-  static final Options _noThrow = Options(
-    validateStatus: (status) => status != null && status < 400,
-  );
-
-  Future<String> _follow(Response<String> response) async {
-    var current = response;
-    for (var hop = 0; hop < 5; hop++) {
-      final status = current.statusCode ?? 200;
-      final location = current.headers.value('location');
-      if (status < 300 || status >= 400 || location == null) break;
-      final next = current.requestOptions.uri.resolve(location);
-      current = await _http.getUri<String>(next, options: _noThrow);
-    }
-    return current.data ?? '';
-  }
-
   Future<String> _get(String path) async {
     try {
-      return await _follow(await _http.get<String>(path, options: _noThrow));
+      final response = await webFormsSend<String>(_http, path);
+      return response.data ?? '';
     } on DioException catch (error) {
       throw _failure(error);
     }
@@ -243,14 +226,14 @@ class WebFormsCourseSearchApi extends RwdCourseSearchApi {
 
   Future<String> _postTo(String path, Map<String, String> fields) async {
     try {
-      final response = await _http.post<String>(
+      final response = await webFormsSend<String>(
+        _http,
         path,
+        method: 'POST',
         data: fields,
-        options: _noThrow.copyWith(
-          contentType: Headers.formUrlEncodedContentType,
-        ),
+        options: Options(contentType: Headers.formUrlEncodedContentType),
       );
-      return await _follow(response);
+      return response.data ?? '';
     } on DioException catch (error) {
       throw _failure(error);
     }

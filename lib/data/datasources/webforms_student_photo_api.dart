@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/network/webforms_client.dart';
 import '../parsers/student_profile_parser.dart';
 import '../parsers/webforms_parsers.dart';
 
@@ -25,13 +26,12 @@ class WebFormsStudentPhotoApi {
 
   Future<Uint8List?> load() async {
     try {
-      final pageUri = Uri.parse(
-        '${AppConstants.baseUrl}${AppConstants.studentProfilePath}',
-      );
-      final page = await _dio.get<String>(
+      final page = await webFormsSend<String>(
+        _dio,
         AppConstants.studentProfilePath,
         options: Options(responseType: ResponseType.plain),
       );
+      final pageUri = webFormsResolve(_dio, AppConstants.studentProfilePath);
       final html = page.data ?? '';
       if (html.isEmpty ||
           isRedirectShell(html) ||
@@ -49,7 +49,8 @@ class WebFormsStudentPhotoApi {
         return null;
       }
 
-      final image = await _dio.get<List<int>>(
+      final image = await webFormsSend<List<int>>(
+        _dio,
         imageUri.toString(),
         options: Options(
           responseType: ResponseType.bytes,

@@ -17,6 +17,7 @@ import 'package:html/parser.dart' as html_parser;
 import '../../core/constants/app_constants.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/api_error_mapper.dart';
+import '../../core/network/webforms_client.dart';
 import '../parsers/html_to_markdown.dart';
 import '../parsers/webforms_parsers.dart';
 
@@ -131,9 +132,9 @@ class WebFormsPortalApi {
   /// 只換一張驗證碼（隱藏欄位在同一個 Session 內仍然有效）。
   Future<Uint8List> refreshCaptcha() async {
     try {
-      final response = await _dio.get<List<int>>(
-        AppConstants.captchaImagePath,
-        queryParameters: {'ts': DateTime.now().millisecondsSinceEpoch},
+      final response = await webFormsSend<List<int>>(
+        _dio,
+        '${AppConstants.captchaImagePath}?ts=${DateTime.now().millisecondsSinceEpoch}',
         options: Options(responseType: ResponseType.bytes),
       );
       final bytes = response.data;
@@ -201,7 +202,9 @@ class WebFormsPortalApi {
     } on Failure {
       // Session 已經失效（或離線）時仍要清本機 cookie。
     } finally {
+      final site = webFormsSite(_dio);
       await _jar?.delete(Uri.parse(AppConstants.baseUrl), true);
+      await _jar?.delete(Uri.parse('${site.scheme}://${site.authority}/'), true);
     }
     return confirmed;
   }
@@ -210,8 +213,9 @@ class WebFormsPortalApi {
   Future<Map<String, String>> sessionCookies() async {
     final jar = _jar;
     if (jar == null) return const {};
+    final site = webFormsSite(_dio);
     final cookies = await jar.loadForRequest(
-      Uri.parse('${AppConstants.baseUrl}/'),
+      Uri.parse('${site.scheme}://${site.authority}/'),
     );
     // 校方的 cookie 名稱帶前導點（`.PaAuth`），比對時兩者都接受。
     const wanted = {'PaAuth', 'UNIVWeb_SessionId'};
@@ -229,10 +233,12 @@ class WebFormsPortalApi {
     final mainHtml = await _get(AppConstants.mainPagePath);
     if (_isLoggedOut(mainHtml)) throw SessionExpiredFailure();
     final menuHtml = await _get(AppConstants.menuTreePath);
+    // 選單連結要對到目前的站台（webap 或 webap2、/Web 或 /web1）。
+    final menuUrl = webFormsResolve(_dio, AppConstants.menuTreePath).toString();
     return PortalOverview(
       title: _pageTitle(mainHtml) ?? '校務資訊系統',
       markdown: htmlToMarkdown(mainHtml),
-      menu: parsePortalMenu(menuHtml),
+      menu: parsePortalMenu(menuHtml, menuUrl: menuUrl),
       header: parsePortalHeader(mainHtml),
     );
   }
@@ -270,7 +276,8 @@ class WebFormsPortalApi {
 
   Future<String> _get(String path) async {
     try {
-      final response = await _dio.get<String>(
+      final response = await webFormsSend<String>(
+        _dio,
         path,
         options: Options(responseType: ResponseType.plain),
       );
@@ -282,8 +289,10 @@ class WebFormsPortalApi {
 
   Future<String> _post(String path, Map<String, String> fields) async {
     try {
-      final response = await _dio.post<String>(
+      final response = await webFormsSend<String>(
+        _dio,
         path,
+        method: 'POST',
         data: fields,
         options: Options(
           contentType: Headers.formUrlEncodedContentType,
@@ -306,10 +315,12 @@ class WebFormsPortalApi {
 ///
 /// 連結本身就是 `Main.aspx?...&URL=<模組頁>`，直接沿用即可取得該模組內容；
 /// 舊版選單沒有這些 class 時，退回抓所有模組連結。
-List<PortalMenuGroup> parsePortalMenu(String html) {
+List<PortalMenuGroup> parsePortalMenu(String html, {String? menuUrl}) {
   if (html.trim().isEmpty) return const [];
   final document = html_parser.parse(html);
-  final base = Uri.parse('${AppConstants.baseUrl}${AppConstants.menuTreePath}');
+  final base = Uri.parse(
+    menuUrl ?? '${AppConstants.baseUrl}${AppConstants.menuTreePath}',
+  );
   final seen = <String>{};
   final groups = <PortalMenuGroup>[];
 

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../core/constants/app_constants.dart';
+import '../../core/network/webforms_client.dart';
 import '../shell/app_back_button.dart';
 
 class PortalWebViewPage extends StatefulWidget {
@@ -60,7 +60,8 @@ class _PortalWebViewPageState extends State<PortalWebViewPage> {
   }
 
   Future<void> _start() async {
-    final host = Uri.parse(AppConstants.baseUrl).host;
+    // cookie 要跟目前開啟的站台同主機（webap 或 webap2）。
+    final host = Uri.parse(widget.url).host;
     final manager = WebViewCookieManager();
     for (final entry in widget.cookies.entries) {
       // 校方的登入憑證名稱是 `.PaAuth`（有前導點）。
@@ -81,7 +82,7 @@ class _PortalWebViewPageState extends State<PortalWebViewPage> {
       Navigator.of(context).pop(true);
       return NavigationDecision.prevent;
     }
-    final isSchool = uri.host == Uri.parse(AppConstants.baseUrl).host;
+    final isSchool = isWebApHost(uri.host);
     final isFile = RegExp(
       r'\.(pdf|xls|xlsx|doc|docx|zip)(\?|$)',
       caseSensitive: false,
