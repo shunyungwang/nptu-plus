@@ -209,6 +209,12 @@ class WebFormsPortalApi {
     return confirmed;
   }
 
+  /// 把模組網址換成目前實際服務的站台（webap ↔ webap2、/Web ↔ /web1）。
+  ///
+  /// 快速存取存的是加入當下的網址；下次登入後站台可能已換，
+  /// 直接開舊網址會被學校系統當成未登入。
+  String resolveModuleUrl(String url) => webFormsResolve(_dio, url).toString();
+
   /// 登入後的 webap cookie（供內嵌瀏覽器帶入，讓模組頁可直接操作）。
   Future<Map<String, String>> sessionCookies() async {
     final jar = _jar;

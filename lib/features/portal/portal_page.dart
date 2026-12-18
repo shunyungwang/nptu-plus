@@ -196,13 +196,16 @@ class _PortalPageState extends ConsumerState<PortalPage> {
   Future<void> _openModule(PortalMenuEntry entry) async {
     final cookies = await _api.sessionCookies();
     if (!mounted) return;
+    // 快速存取存的是加入當下的網址；站台（webap/webap2、/Web/web1）可能已換，
+    // 要先對到目前站台，否則會被學校系統當成未登入。
+    final url = _api.resolveModuleUrl(entry.url);
     // 推到最上層 Navigator：WebView 是獨立子頁，不應顯示底部導覽列。
     final loggedOut = await Navigator.of(context, rootNavigator: true)
         .push<bool>(
           MaterialPageRoute<bool>(
             builder: (_) => PortalWebViewPage(
               title: entry.title,
-              url: entry.url,
+              url: url,
               cookies: cookies,
             ),
           ),
