@@ -102,6 +102,31 @@ void main() {
     expect(find.text('還沒有快速存取'), findsNothing);
     expect(find.text('個人資料查詢'), findsOneWidget);
     expect(find.byTooltip('從快速存取移除'), findsOneWidget);
+    // 只有一項時不顯示排序按鈕。
+    expect(find.text('編輯排序'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('兩項以上快速存取可以開啟面板調整順序', (tester) async {
+    await _pump(
+      tester,
+      stored: {
+        PortalQuickAccessController.storageKey: [
+          jsonEncode({'code': 'A0207S', 'title': '個人資料查詢', 'url': _entry.url}),
+          jsonEncode({
+            'code': 'A0210S',
+            'title': '聯絡資訊查詢',
+            'url': 'https://webap.nptu.edu.tw/Web/A02/A0210SPage.aspx',
+          }),
+        ],
+      },
+    );
+
+    await tester.tap(find.text('編輯排序'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('調整快速存取順序'), findsOneWidget);
+    expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

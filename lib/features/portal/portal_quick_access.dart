@@ -51,8 +51,26 @@ class PortalQuickAccessController extends Notifier<List<PortalMenuEntry>> {
           ]
         : [...state, entry];
     state = next;
+    await _save(next);
+  }
+
+  /// 把第 [oldIndex] 項移到第 [newIndex] 項的位置（最後的位置）。
+  Future<void> reorder(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 || oldIndex >= state.length) return;
+    var target = newIndex;
+    if (target < 0) target = 0;
+    if (target >= state.length) target = state.length - 1;
+    if (target == oldIndex) return;
+    final next = [...state];
+    final moved = next.removeAt(oldIndex);
+    next.insert(target, moved);
+    state = next;
+    await _save(next);
+  }
+
+  Future<void> _save(List<PortalMenuEntry> items) async {
     await ref.read(sharedPreferencesProvider).setStringList(storageKey, [
-      for (final item in next)
+      for (final item in items)
         jsonEncode({'code': item.code, 'title': item.title, 'url': item.url}),
     ]);
   }

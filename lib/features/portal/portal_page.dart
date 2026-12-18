@@ -217,6 +217,15 @@ class _PortalPageState extends ConsumerState<PortalPage> {
     }
   }
 
+  /// 調整快速存取順序：底部面板內上下拖曳，順序即時生效並寫回設定。
+  Future<void> _editQuickAccessOrder() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _QuickAccessOrderSheet(),
+    );
+  }
+
   /// 正常登出：學校只允許單一 Session，不登出就離開會鎖帳號約 5 分鐘。
   Future<void> _signOut() async {
     final confirmed = await showDialog<bool>(
@@ -527,6 +536,8 @@ class _PortalPageState extends ConsumerState<PortalPage> {
           AppSectionHeader(
             title: '快速存取',
             caption: quick.isEmpty ? null : '${quick.length} 項',
+            actionLabel: quick.length > 1 ? '編輯排序' : null,
+            onAction: quick.length > 1 ? _editQuickAccessOrder : null,
           ),
           if (quick.isEmpty)
             const AppCard(
@@ -609,6 +620,134 @@ class _PortalPageState extends ConsumerState<PortalPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 調整快速存取順序的面板：按住右側圖示上下拖曳。
+class _QuickAccessOrderSheet extends ConsumerWidget {
+  const _QuickAccessOrderSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final items = ref.watch(portalQuickAccessProvider);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.7;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.pagePadding,
+                0,
+                AppDimensions.pagePadding,
+                AppSpacing.m,
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.swap_vert, color: theme.colorScheme.primary),
+                  const SizedBox(width: AppSpacing.s),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '調整快速存取順序',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(
+                          '按住右側圖示上下拖曳，放開後自動儲存',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ReorderableListView.builder(
+                shrinkWrap: true,
+                buildDefaultDragHandles: false,
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimensions.pagePadding,
+                  0,
+                  AppDimensions.pagePadding,
+                  AppSpacing.l,
+                ),
+                itemCount: items.length,
+                onReorderItem: (oldIndex, newIndex) => ref
+                    .read(portalQuickAccessProvider.notifier)
+                    .reorder(oldIndex, newIndex),
+                itemBuilder: (context, index) {
+                  final entry = items[index];
+                  return Padding(
+                    key: ValueKey('${entry.code}|${entry.url}'),
+                    padding: const EdgeInsets.only(
+                      bottom: AppDimensions.itemGap,
+                    ),
+                    child: AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppDimensions.cardPadding,
+                          vertical: AppSpacing.m,
+                        ),
+                        child: Row(
+                          children: [
+                            if (entry.code.isNotEmpty) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.s,
+                                  vertical: AppSpacing.xs,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                                ),
+                                child: Text(
+                                  entry.code,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.m),
+                            ],
+                            Expanded(
+                              child: Text(
+                                entry.title,
+                                style: theme.textTheme.bodyMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            ReorderableDragStartListener(
+                              index: index,
+                              child: Padding(
+                                padding: const EdgeInsets.all(AppSpacing.xs),
+                                child: Icon(
+                                  Icons.drag_handle,
+                                  color: theme.colorScheme.outline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

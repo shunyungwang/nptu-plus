@@ -21,6 +21,10 @@ Future<ProviderContainer> _container() async {
   return container;
 }
 
+Iterable<String> containerCodes(ProviderContainer container) => container
+    .read(portalQuickAccessProvider)
+    .map((entry) => entry.code);
+
 void main() {
   test('星號加入與移除快速存取，並寫回 SharedPreferences', () async {
     final container = await _container();
@@ -58,6 +62,36 @@ void main() {
     final restored = second.read(portalQuickAccessProvider);
     expect(restored.single.title, '個人資料查詢');
     expect(restored.single.url, _entry.url);
+  });
+
+  test('調整順序後順序改變，且重開 App 仍保留', () async {
+    const second = PortalMenuEntry(
+      code: 'A0210S',
+      title: '聯絡資訊查詢',
+      url: 'https://webap.nptu.edu.tw/Web/A02/A0210SPage.aspx',
+    );
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final first = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    final notifier = first.read(portalQuickAccessProvider.notifier);
+    await notifier.toggle(_entry);
+    await notifier.toggle(second);
+
+    // 把第一項移到最後。
+    await notifier.reorder(0, 1);
+    expect(
+      containerCodes(first).toList(),
+      ['A0210S', 'A0207S'],
+    );
+    first.dispose();
+
+    final restored = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(restored.dispose);
+    expect(containerCodes(restored).toList(), ['A0210S', 'A0207S']);
   });
 
   test('壞掉的字串不會讓快速存取整份失效', () async {
