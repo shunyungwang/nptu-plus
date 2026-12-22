@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_picker.dart';
@@ -165,6 +166,7 @@ class _GradeRow extends StatelessWidget {
         : (cells.isNotEmpty ? cells.first.trim() : '');
     final credit = _cell(columns.credit);
     final score = _cell(columns.score);
+    final scoreColor = _scoreColor(theme, score);
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.cardPadding,
@@ -196,6 +198,7 @@ class _GradeRow extends StatelessWidget {
           Text(
             score.isEmpty ? '—' : score,
             style: theme.textTheme.titleMedium?.copyWith(
+              color: scoreColor,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -203,6 +206,15 @@ class _GradeRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 成績顏色：低於 60 分紅色，60 分（含）以上藍色；
+/// 非數字（例如「通過」）用預設文字色。
+Color? _scoreColor(ThemeData theme, String score) {
+  final value = double.tryParse(score);
+  if (value == null) return null;
+  if (value < 60) return theme.colorScheme.error;
+  return AppSemanticColors.pass(theme.brightness);
 }
 
 /// 成績摘要卡：學業平均、已取得累計學分、操行成績。

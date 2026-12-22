@@ -7,7 +7,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nptu_campus/core/theme/app_colors.dart';
+import 'package:nptu_campus/core/theme/app_theme.dart';
 import 'package:nptu_campus/data/datasources/rwd_student_api.dart';
+import 'package:nptu_campus/domain/entities/semester_table.dart';
 import 'package:nptu_campus/features/grades/grades_page.dart';
 import 'package:nptu_campus/features/student_data_providers.dart';
 
@@ -93,5 +96,37 @@ void main() {
     expect(find.text('學業平均'), findsNothing);
     expect(find.text('操行成績'), findsNothing);
     expect(find.text('算術處理器設計與實作'), findsOneWidget);
+  });
+
+  testWidgets('低於 60 分的成績是紅色，60 分以上是藍色', (tester) async {
+    const table = SemesterTable(
+      semesters: [],
+      selected: '115-1',
+      headers: ['科目', '課程名稱', '必選修', '學分', '成績'],
+      rows: [
+        ['A', '科目一', '選', '3', '92'],
+        ['B', '科目二', '選', '3', '60'],
+        ['C', '科目三', '選', '3', '59'],
+        ['D', '科目四', '選', '1', '通過'],
+      ],
+    );
+    final theme = buildLightTheme();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          gradesProvider.overrideWith((ref, semester) async => table),
+        ],
+        child: MaterialApp(theme: theme, home: const GradesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Color? colorOf(String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+    expect(colorOf('92'), AppSemanticColors.passLight);
+    expect(colorOf('60'), AppSemanticColors.passLight);
+    expect(colorOf('59'), theme.colorScheme.error);
+    // 非數字成績維持預設文字色。
+    expect(colorOf('通過'), theme.textTheme.titleMedium?.color);
   });
 }

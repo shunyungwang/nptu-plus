@@ -76,10 +76,16 @@ class AppSemanticColors {
   static const Color requiredLight = Color(0xFFC62828);
   static const Color requiredDark = Color(0xFFE57373);
 
+  /// 及格成績（藍色）：亮色底用深藍，暗色底用淺藍。
+  static const Color passLight = Color(0xFF1565C0);
+  static const Color passDark = Color(0xFF64B5F6);
+
   static Color success(Brightness b) =>
       b == Brightness.light ? successLight : successDark;
   static Color warning(Brightness b) =>
       b == Brightness.light ? warningLight : warningDark;
   static Color required(Brightness b) =>
       b == Brightness.light ? requiredLight : requiredDark;
+  static Color pass(Brightness b) =>
+      b == Brightness.light ? passLight : passDark;
 }
