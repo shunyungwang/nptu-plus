@@ -227,30 +227,33 @@ class _GradeSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppCard(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Column(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.cardPadding,
+        vertical: AppSpacing.m,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (var index = 0; index < entries.length; index++) ...[
-            if (index > 0) const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDimensions.cardPadding,
-                vertical: AppDimensions.rowVertical - 2,
-              ),
-              child: Row(
+            if (index > 0) const SizedBox(width: AppSpacing.s),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      entries[index].$1,
-                      style: theme.textTheme.bodySmall,
-                    ),
+                  Text(
+                    entries[index].$1,
+                    style: theme.textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(width: AppSpacing.m),
+                  const SizedBox(height: 2),
                   Text(
                     entries[index].$2,
                     style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
+                    maxLines: 1,
                   ),
                 ],
               ),
