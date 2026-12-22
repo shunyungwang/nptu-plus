@@ -116,7 +116,7 @@ Future<void> _pumpDemoAccount(WidgetTester tester, String account) async {
   addTearDown(container.dispose);
   await container
       .read(authStatusProvider.notifier)
-      .signIn(account: account, password: 'test');
+      .signIn(account: account, password: account);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,

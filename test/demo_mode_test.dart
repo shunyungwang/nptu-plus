@@ -41,7 +41,7 @@ void main() {
     expect(leave.records, isNotEmpty);
   });
 
-  test('test 為大學部（60 分）、test1 為碩士班（70 分）測試帳號', () async {
+  test('test/test 為大學部（60 分）、test1/test1 為碩士班（70 分）測試帳號', () async {
     final bachelor = container();
     addTearDown(bachelor.dispose);
     await bachelor
@@ -59,7 +59,7 @@ void main() {
     addTearDown(master.dispose);
     await master
         .read(authStatusProvider.notifier)
-        .signIn(account: 'test1', password: 'test');
+        .signIn(account: 'test1', password: 'test1');
     expect(master.read(demoModeProvider), isTrue);
     expect(master.read(currentAccountProvider), 'test1');
     final masterGrades = await master.read(gradesProvider(null).future);
