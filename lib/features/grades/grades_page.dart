@@ -151,7 +151,7 @@ class _GradeRow extends StatelessWidget {
   const _GradeRow({required this.cells, required this.columns});
 
   final List<String> cells;
-  final ({int name, int credit, int score}) columns;
+  final ({int name, int category, int must, int credit, int score}) columns;
 
   String _cell(int index) {
     if (index < 0 || index >= cells.length) return '';
@@ -164,9 +164,16 @@ class _GradeRow extends StatelessWidget {
     final name = _cell(columns.name).isNotEmpty
         ? _cell(columns.name)
         : (cells.isNotEmpty ? cells.first.trim() : '');
+    final category = _cell(columns.category);
+    final must = _cell(columns.must);
     final credit = _cell(columns.credit);
     final score = _cell(columns.score);
     final scoreColor = _scoreColor(theme, score);
+    final meta = [
+      if (category.isNotEmpty) category,
+      if (must.isNotEmpty) must,
+      if (credit.isNotEmpty) '$credit 學分',
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.cardPadding,
@@ -187,9 +194,9 @@ class _GradeRow extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (credit.isNotEmpty) ...[
+                if (meta.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text('$credit 學分', style: theme.textTheme.bodySmall),
+                  Text(meta, style: theme.textTheme.bodySmall),
                 ],
               ],
             ),
@@ -286,12 +293,16 @@ List<(String, String)> _summaryEntries(String summary) {
   return entries;
 }
 
-/// 依表頭找出科目、學分、成績欄位；找不到時退回第一個欄位。
-({int name, int credit, int score}) _gradeColumns(List<String> headers) {
+/// 依表頭找出科目、課程類別、必選修、學分、成績欄位；找不到時退回第一個欄位。
+({int name, int category, int must, int credit, int score}) _gradeColumns(
+  List<String> headers,
+) {
   int find(List<String> keys) =>
       headers.indexWhere((header) => keys.any((key) => header.contains(key)));
   return (
-    name: find(['科目', '課程', '名稱']),
+    name: find(['科目', '名稱']),
+    category: find(['課程名稱', '課程', '類別']),
+    must: find(['必選修', '選修別']),
     credit: find(['學分']),
     score: find(['成績', '等第', '分數']),
   );

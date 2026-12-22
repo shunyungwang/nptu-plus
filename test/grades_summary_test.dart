@@ -88,6 +88,8 @@ void main() {
     expect(find.text('0'), findsNWidgets(2));
     expect(find.text('操行成績'), findsOneWidget);
     expect(find.text('算術處理器設計與實作'), findsOneWidget);
+    // 課程類別、必選修與學分顯示在同一行。
+    expect(find.text('專業 · 選 · 3 學分'), findsOneWidget);
   });
 
   testWidgets('SCO_AVG 為空時不顯示摘要卡', (tester) async {
