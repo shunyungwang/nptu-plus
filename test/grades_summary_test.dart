@@ -1,5 +1,5 @@
-// 成績頁摘要：`/user/score` 回應的 `SCO_AVG` 帶有「學業平均／已取得累計學分／操行成績」，
-// 過去只解析 score 陣列而沒有顯示。
+// 成績頁：`/user/score` 回應的 `SCO_AVG` 摘要、欄位顯示、依每門課的開課班級著色
+// （大學部課程低於 60 分紅色、碩士班課程低於 70 分紅色，及格為藍色）。
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -16,10 +16,31 @@ import 'package:nptu_campus/features/student_data_providers.dart';
 
 const _summary = '學業平均：0.00  已取得累計學分：0    操行成績：0';
 
+const List<Map<String, dynamic>> _defaultScores = [
+  <String, dynamic>{
+    'SUBJ_CN': '算術處理器設計與實作',
+    'COURSE_CNAME': '專業',
+    'MUST_TXT': '選',
+    'CREDITS': 3,
+    'SCORE_TXT': '92',
+    'PASS_YN': 'Y',
+  },
+];
+
+const List<Map<String, dynamic>> _defaultTimetable = [
+  <String, dynamic>{'SUBJ_CNAME': '專題討論(一)', 'DIVS_CNAME': '資工碩'},
+];
+
 class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this.summary);
+  _FakeAdapter(
+    this.summary, {
+    this.scores = _defaultScores,
+    this.timetable = _defaultTimetable,
+  });
 
   final String summary;
+  final List<Map<String, dynamic>> scores;
+  final List<Map<String, dynamic>> timetable;
 
   @override
   Future<ResponseBody> fetch(
@@ -27,26 +48,22 @@ class _FakeAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    final payload = options.path.endsWith('/options')
-        ? {
-            'semester': [
-              {'value': '115-1', 'title': '115學年第1學期'},
-            ],
-            'default_semester': {'SYEAR': '115', 'SEME': '1'},
-          }
-        : {
-            'score': [
-              {
-                'SUBJ_CN': '算術處理器設計與實作',
-                'COURSE_CNAME': '專業',
-                'MUST_TXT': '選',
-                'CREDITS': 3,
-                'SCORE_TXT': '92',
-                'PASS_YN': 'Y',
-              },
-            ],
-            'SCO_AVG': summary,
-          };
+    final path = options.path;
+    final Object payload;
+    if (path.endsWith('/score/options')) {
+      payload = {
+        'semester': [
+          {'value': '115-1', 'title': '115學年第1學期'},
+        ],
+        'default_semester': {'SYEAR': '115', 'SEME': '1'},
+      };
+    } else if (path.endsWith('/timetable/options')) {
+      payload = {'default_phase': 4};
+    } else if (path.endsWith('/timetable')) {
+      payload = timetable;
+    } else {
+      payload = {'score': scores, 'SCO_AVG': summary};
+    }
     return ResponseBody.fromString(
       jsonEncode(payload),
       200,
@@ -60,9 +77,16 @@ class _FakeAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Dio _fakeDio(String summary) =>
-    Dio(BaseOptions(baseUrl: 'https://example.invalid'))
-      ..httpClientAdapter = _FakeAdapter(summary);
+Dio _fakeDio(
+  String summary, {
+  List<Map<String, dynamic>> scores = _defaultScores,
+  List<Map<String, dynamic>> timetable = _defaultTimetable,
+}) => Dio(BaseOptions(baseUrl: 'https://example.invalid'))
+  ..httpClientAdapter = _FakeAdapter(
+    summary,
+    scores: scores,
+    timetable: timetable,
+  );
 
 Future<void> _pumpGrades(WidgetTester tester, String summary) async {
   await tester.pumpWidget(
@@ -76,6 +100,9 @@ Future<void> _pumpGrades(WidgetTester tester, String summary) async {
   );
   await tester.pumpAndSettle();
 }
+
+Future<Color?> _colorOfText(WidgetTester tester, String text) async =>
+    tester.widget<Text>(find.text(text)).style?.color;
 
 void main() {
   testWidgets('成績頁顯示 SCO_AVG 的學業平均、累計學分與操行成績', (tester) async {
@@ -123,12 +150,71 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    Color? colorOf(String text) =>
-        tester.widget<Text>(find.text(text)).style?.color;
-    expect(colorOf('92'), AppSemanticColors.passLight);
-    expect(colorOf('60'), AppSemanticColors.passLight);
-    expect(colorOf('59'), theme.colorScheme.error);
+    expect(await _colorOfText(tester, '92'), AppSemanticColors.passLight);
+    expect(await _colorOfText(tester, '60'), AppSemanticColors.passLight);
+    expect(await _colorOfText(tester, '59'), theme.colorScheme.error);
     // 非數字成績維持預設文字色。
-    expect(colorOf('通過'), theme.textTheme.titleMedium?.color);
+    expect(
+      await _colorOfText(tester, '通過'),
+      theme.textTheme.titleMedium?.color,
+    );
+  });
+
+  testWidgets('每門課依自己的及格分數著色：碩士課 69 分紅、大學部課 65 分藍', (tester) async {
+    const table = SemesterTable(
+      semesters: [],
+      selected: '115-1',
+      headers: ['科目', '課程名稱', '必選修', '學分', '成績'],
+      passingScores: [70, 60],
+      rows: [
+        ['碩士課', '專業', '選', '3', '69'],
+        ['大學部課', '專業', '選', '3', '65'],
+      ],
+    );
+    final theme = buildLightTheme();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          gradesProvider.overrideWith((ref, semester) async => table),
+        ],
+        child: MaterialApp(theme: theme, home: const GradesPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(await _colorOfText(tester, '69'), theme.colorScheme.error);
+    expect(await _colorOfText(tester, '65'), AppSemanticColors.passLight);
+  });
+
+  test('每門課依課表的開課班級決定及格分數（碩士 70、大學部 60）', () async {
+    final api = RwdStudentApi(
+      _fakeDio(
+        _summary,
+        scores: const [
+          {'SUBJ_CN': '專題討論(一)', 'SCORE_TXT': '69'},
+          {'SUBJ_CN': '多媒體通訊', 'SCORE_TXT': '65'},
+        ],
+        timetable: const [
+          {'SUBJ_CNAME': '專題討論(一)', 'DIVS_CNAME': '資工碩'},
+          {'SUBJ_CNAME': '多媒體通訊', 'DIVS_CNAME': '資工三A'},
+        ],
+      ),
+    );
+    final table = await api.grades();
+    expect(table.passingScores, [70, 60]);
+  });
+
+  test('課表查不到該科目時，及格分數以 60 分為準', () async {
+    final api = RwdStudentApi(
+      _fakeDio(
+        _summary,
+        scores: const [
+          {'SUBJ_CN': '查不到的科目', 'SCORE_TXT': '65'},
+        ],
+        timetable: const [],
+      ),
+    );
+    final table = await api.grades();
+    expect(table.passingScores, [60]);
   });
 }

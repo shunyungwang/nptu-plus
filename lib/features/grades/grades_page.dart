@@ -100,7 +100,13 @@ class _GradesBody extends StatelessWidget {
               children: [
                 for (var index = 0; index < result.rows.length; index++) ...[
                   if (index > 0) const Divider(height: 1),
-                  _GradeRow(cells: result.rows[index], columns: columns),
+                  _GradeRow(
+                    cells: result.rows[index],
+                    columns: columns,
+                    passingScore: index < result.passingScores.length
+                        ? result.passingScores[index]
+                        : 60,
+                  ),
                 ],
               ],
             ),
@@ -148,10 +154,15 @@ class _SemesterSelector extends StatelessWidget {
 
 /// 一筆成績：科目名稱（主）、學分（次）、分數（右，強調）。
 class _GradeRow extends StatelessWidget {
-  const _GradeRow({required this.cells, required this.columns});
+  const _GradeRow({
+    required this.cells,
+    required this.columns,
+    required this.passingScore,
+  });
 
   final List<String> cells;
   final ({int name, int category, int must, int credit, int score}) columns;
+  final int passingScore;
 
   String _cell(int index) {
     if (index < 0 || index >= cells.length) return '';
@@ -168,7 +179,7 @@ class _GradeRow extends StatelessWidget {
     final must = _cell(columns.must);
     final credit = _cell(columns.credit);
     final score = _cell(columns.score);
-    final scoreColor = _scoreColor(theme, score);
+    final scoreColor = _scoreColor(theme, score, passingScore);
     final meta = [
       if (category.isNotEmpty) category,
       if (must.isNotEmpty) must,
@@ -215,12 +226,12 @@ class _GradeRow extends StatelessWidget {
   }
 }
 
-/// 成績顏色：低於 60 分紅色，60 分（含）以上藍色；
+/// 成績顏色：低於及格分數（大學部 60、碩士班 70）紅色，及格以上藍色；
 /// 非數字（例如「通過」）用預設文字色。
-Color? _scoreColor(ThemeData theme, String score) {
+Color? _scoreColor(ThemeData theme, String score, int passingScore) {
   final value = double.tryParse(score);
   if (value == null) return null;
-  if (value < 60) return theme.colorScheme.error;
+  if (value < passingScore) return theme.colorScheme.error;
   return AppSemanticColors.pass(theme.brightness);
 }
 

@@ -140,8 +140,9 @@ class RwdStudentApi implements StudentDataApi {
       'SYEAR': parsed.year,
       'SEME': parsed.half,
     });
-    final rows = _asList(body['score'])
-        .whereType<Map>()
+    final passingBySubject = await _subjectPassingScores(options);
+    final scoreRows = _asList(body['score']).whereType<Map>().toList();
+    final rows = scoreRows
         .map(
           (row) => <String>[
             jsonText(row['SUBJ_CN']),
@@ -158,7 +159,56 @@ class RwdStudentApi implements StudentDataApi {
       headers: const ['科目', '課程名稱', '必選修', '學分', '成績'],
       rows: rows,
       summary: jsonText(body['SCO_AVG']),
+      passingScores: [
+        for (final row in scoreRows)
+          passingBySubject[jsonText(row['SUBJ_CN'])] ?? 60,
+      ],
     );
+  }
+
+  /// 每門課的及格分數：依課表的開課班級名稱（`DIVS_CNAME`）判斷，
+  /// 含「碩」（例如「資工碩」）為 70 分，其餘為 60 分。
+  ///
+  /// 依預設學期優先、其餘學期依序查詢；同科目優先採用預設學期的班級，
+  /// 查不到課表時以 60 分為準。
+  Future<Map<String, int>> _subjectPassingScores(
+    ({List<SemesterOption> semesters, String selected}) options,
+  ) async {
+    final classNames = <String, String>{};
+    final seen = <String>{};
+    final semesters = [
+      options.selected,
+      for (final option in options.semesters) option.value,
+    ].where((value) => value.isNotEmpty && seen.add(value));
+    for (final semester in semesters) {
+      try {
+        final parsed = _parseSemester(semester);
+        final phaseBody = await _post('/user/timetable/options', {
+          'default_phase': {'SYEAR': parsed.year, 'SEME': parsed.half},
+        });
+        final defaultPhase = _asInt(phaseBody['default_phase']) ?? 4;
+        final rows = await _post('/user/timetable', {
+          'SYEAR': parsed.year,
+          'SEME': parsed.half,
+          'PHASE': defaultPhase,
+        });
+        for (final row in _asList(rows).whereType<Map>()) {
+          final subject = jsonText(row['SUBJ_CNAME']);
+          final className = jsonText(row['DIVS_CNAME']);
+          if (subject.isNotEmpty && className.isNotEmpty) {
+            classNames.putIfAbsent(subject, () => className);
+          }
+        }
+      } on SessionExpiredFailure {
+        rethrow;
+      } on Failure {
+        // 此學期查不到課表時換下一個學期。
+      }
+    }
+    return {
+      for (final entry in classNames.entries)
+        entry.key: entry.value.contains('碩') ? 70 : 60,
+    };
   }
 
   /// 出缺勤：`/user/leave-records`（請假／曠課紀錄）
