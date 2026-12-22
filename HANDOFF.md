@@ -10,14 +10,14 @@
 | 專案 | NPTU+ 校務系統 App（國立屏東大學） |
 | Flutter / Dart | Flutter 3.47.5 stable / Dart 3.13.4（`pubspec.yaml` 要求 `sdk: ^3.13.4`） |
 | 平台 | Android（`tw.edu.nptu.campus`），直向 |
-| 目前版本 | `1.1.3+7`（最新 Release：v1.1.3） |
+| 目前版本 | `1.1.4+8`（最新 Release：v1.1.4） |
 | Repo | https://github.com/shunyungwang/nptu-plus.git（branch `main`，`gh` 已登入 `shunyungwang`） |
 | 開發者 | Shunyung Wang（王舜永） |
 | 回覆語言 | 繁體中文、簡短 |
 
 版本號要同時改這三個地方：
 
-- `pubspec.yaml` → `version: 1.1.3+7`
+- `pubspec.yaml` → `version: 1.1.4+8`
 - `lib/features/settings/settings_page.dart` → 設定的版本文字
 - 版本規則：`+數字` 是 Android versionCode，每次發布必須 +1；舊 Release 不可修改或刪除。
 
@@ -213,6 +213,7 @@ gh release list --limit 6
 | 1.1.1 | `d20dccb` | 小工具版面、自動字級、錯誤訊息 |
 | 1.1.2 | `02df007` | 修正校務系統負載平衡轉址、Cookie 例外、內嵌網頁站台 |
 | 1.1.3 | `5e0dd22` + `b7fc7bf` | 快速存取修正站台網址、新增編輯排序按鈕 |
+| 1.1.4 | `de822c8` + `0cf4791` + `18d11d2` | 成績頁顯示學業平均／累計學分／操行成績、成績依分數著色、修正快速存取拖曳背景 |
 
 
 ## 8. 已知未套用／可延伸的功能
