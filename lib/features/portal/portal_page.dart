@@ -681,6 +681,19 @@ class _QuickAccessOrderSheet extends ConsumerWidget {
                   AppSpacing.l,
                 ),
                 itemCount: items.length,
+                // 預設拖曳示意會替整個項目（含下方間距）鋪上一層不透明底色與陰影，
+                // 看起來像背景也跟著被拖；改為只放大卡片本身、不鋪底色。
+                proxyDecorator: (child, index, animation) => AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, child) => Transform.scale(
+                    scale: 1 + 0.02 * Curves.easeOut.transform(animation.value),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: child,
+                    ),
+                  ),
+                  child: child,
+                ),
                 onReorderItem: (oldIndex, newIndex) => ref
                     .read(portalQuickAccessProvider.notifier)
                     .reorder(oldIndex, newIndex),
