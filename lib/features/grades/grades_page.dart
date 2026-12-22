@@ -67,6 +67,7 @@ class _GradesBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final columns = _gradeColumns(result.headers);
+    final summaryEntries = _summaryEntries(result.summary);
     return ListView(
       padding: AppDimensions.pageInsets,
       children: [
@@ -78,6 +79,10 @@ class _GradesBody extends StatelessWidget {
           ),
         if (result.semesters.isNotEmpty)
           const SizedBox(height: AppDimensions.sectionGap),
+        if (summaryEntries.isNotEmpty) ...[
+          _GradeSummaryCard(entries: summaryEntries),
+          const SizedBox(height: AppDimensions.sectionGap),
+        ],
         AppSectionHeader(
           title: '科目成績',
           caption: result.rows.isEmpty ? null : '${result.rows.length} 筆',
@@ -198,6 +203,68 @@ class _GradeRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 成績摘要卡：學業平均、已取得累計學分、操行成績。
+class _GradeSummaryCard extends StatelessWidget {
+  const _GradeSummaryCard({required this.entries});
+
+  final List<(String, String)> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Column(
+        children: [
+          for (var index = 0; index < entries.length; index++) ...[
+            if (index > 0) const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.cardPadding,
+                vertical: AppDimensions.rowVertical - 2,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      entries[index].$1,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.m),
+                  Text(
+                    entries[index].$2,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 拆解 API 的摘要文字（`學業平均：0.00  已取得累計學分：0    操行成績：0`）。
+///
+/// 各項目以空白分隔，項目內含全形冒號；無法拆解時整段略過。
+List<(String, String)> _summaryEntries(String summary) {
+  final entries = <(String, String)>[];
+  for (final part in summary.split(RegExp(r'\s+(?=[^\s：]+：)'))) {
+    final text = part.trim();
+    final index = text.indexOf('：');
+    if (text.isEmpty || index <= 0) continue;
+    entries.add((
+      text.substring(0, index).trim(),
+      text.substring(index + 1).trim(),
+    ));
+  }
+  return entries;
 }
 
 /// 依表頭找出科目、學分、成績欄位；找不到時退回第一個欄位。

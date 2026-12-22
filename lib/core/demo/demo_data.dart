@@ -222,6 +222,7 @@ class DemoStudentApi implements StudentDataApi {
     semesters: _semesters,
     selected: semester ?? _semesters.first.value,
     headers: const ['科目', '課程名稱', '必選修', '學分', '成績'],
+    summary: '學業平均：84.50  已取得累計學分：18    操行成績：86',
     rows: const [
       ['CSIE3101', '多媒體通訊', '選修', '3', '88'],
       ['CSIE3205', '行動計算', '選修', '3', '92'],

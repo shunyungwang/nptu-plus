@@ -157,6 +157,7 @@ class RwdStudentApi implements StudentDataApi {
       selected: selected,
       headers: const ['科目', '課程名稱', '必選修', '學分', '成績'],
       rows: rows,
+      summary: jsonText(body['SCO_AVG']),
     );
   }
 
