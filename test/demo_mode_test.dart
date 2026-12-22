@@ -41,6 +41,35 @@ void main() {
     expect(leave.records, isNotEmpty);
   });
 
+  test('test 為大學部（60 分）、test1 為碩士班（70 分）測試帳號', () async {
+    final bachelor = container();
+    addTearDown(bachelor.dispose);
+    await bachelor
+        .read(authStatusProvider.notifier)
+        .signIn(account: 'test', password: 'test');
+    expect(bachelor.read(currentAccountProvider), 'test');
+    final bachelorGrades = await bachelor.read(gradesProvider(null).future);
+    expect(bachelorGrades.passingScores, everyElement(60));
+    expect(
+      bachelorGrades.rows.map((row) => row.last),
+      containsAll(['59', '60']),
+    );
+
+    final master = container();
+    addTearDown(master.dispose);
+    await master
+        .read(authStatusProvider.notifier)
+        .signIn(account: 'test1', password: 'test');
+    expect(master.read(demoModeProvider), isTrue);
+    expect(master.read(currentAccountProvider), 'test1');
+    final masterGrades = await master.read(gradesProvider(null).future);
+    expect(masterGrades.passingScores, everyElement(70));
+    expect(
+      masterGrades.rows.map((row) => row.last),
+      containsAll(['69', '70']),
+    );
+  });
+
   test('測試帳號的請假與課程查詢走本機資料', () async {
     final c = container();
     addTearDown(c.dispose);

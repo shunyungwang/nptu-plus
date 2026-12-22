@@ -37,7 +37,11 @@ final studentPhotoApiProvider = Provider<WebFormsStudentPhotoApi>(
 /// 學生資料 API（每個登入世代一個實例）。
 final studentDataApiProvider = Provider<StudentDataApi>((ref) {
   _watchSession(ref);
-  if (ref.watch(demoModeProvider)) return DemoStudentApi();
+  if (ref.watch(demoModeProvider)) {
+    return DemoStudentApi(
+      isMaster: isDemoMasterAccount(ref.watch(currentAccountProvider)),
+    );
+  }
   return RwdStudentApi(
     ref.watch(dioProvider),
     onSessionExpired: () =>

@@ -66,7 +66,7 @@ class AuthStatusController extends Notifier<AuthStatus> {
     if (isDemoCredentials(account, password)) {
       ref.read(sessionRequestTrackerProvider).cancelAll('demo-sign-in');
       ref.read(demoModeProvider.notifier).enable();
-      _activate(kDemoAccount);
+      _activate(account.trim().toLowerCase());
       return;
     }
     ref.read(demoModeProvider.notifier).disable();

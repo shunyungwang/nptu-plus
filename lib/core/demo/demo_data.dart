@@ -175,8 +175,29 @@ const List<Map<String, String>> demoAnnouncements = [
   },
 ];
 
+/// 測試帳號 `test`（大學部）的成績：包含 59 分（紅）與 60 分（藍）邊界。
+const List<List<String>> _bachelorGradeRows = [
+  ['多媒體通訊', '專業', '選', '3', '88'],
+  ['行動計算', '專業', '選', '3', '60'],
+  ['算術處理器設計與實作', '專業', '選', '3', '76'],
+  ['專題討論(一)', '專業', '必', '1', '59'],
+];
+
+/// 測試帳號 `test1`（碩士班）的成績：包含 69 分（紅）與 70 分（藍）邊界。
+const List<List<String>> _masterGradeRows = [
+  ['多媒體通訊', '專業', '選', '3', '75'],
+  ['行動計算', '專業', '選', '3', '70'],
+  ['算術處理器設計與實作', '專業', '選', '3', '92'],
+  ['專題討論(一)', '專業', '必', '1', '69'],
+];
+
 /// 測試帳號使用的學生資料來源（不發出任何網路請求）。
 class DemoStudentApi implements StudentDataApi {
+  DemoStudentApi({this.isMaster = false});
+
+  /// `true` 為碩士班測試帳號（`test1`）。
+  final bool isMaster;
+
   @override
   Future<List<Map<String, String>>> announcements() async => demoAnnouncements;
 
@@ -218,18 +239,20 @@ class DemoStudentApi implements StudentDataApi {
   );
 
   @override
-  Future<SemesterTable> grades({String? semester}) async => SemesterTable(
-    semesters: _semesters,
-    selected: semester ?? _semesters.first.value,
-    headers: const ['科目', '課程名稱', '必選修', '學分', '成績'],
-    summary: '學業平均：84.50  已取得累計學分：18    操行成績：86',
-    rows: const [
-      ['多媒體通訊', '專業', '選', '3', '88'],
-      ['行動計算', '專業', '選', '3', '92'],
-      ['算術處理器設計與實作', '專業', '選', '3', '76'],
-      ['專題討論(一)', '專業', '必', '1', '59'],
-    ],
-  );
+  Future<SemesterTable> grades({String? semester}) async {
+    final rows = isMaster ? _masterGradeRows : _bachelorGradeRows;
+    final passingScore = isMaster ? 70 : 60;
+    return SemesterTable(
+      semesters: _semesters,
+      selected: semester ?? _semesters.first.value,
+      headers: const ['科目', '課程名稱', '必選修', '學分', '成績'],
+      summary: isMaster
+          ? '學業平均：76.50  已取得累計學分：24    操行成績：88'
+          : '學業平均：84.50  已取得累計學分：18    操行成績：86',
+      rows: rows,
+      passingScores: [for (var i = 0; i < rows.length; i++) passingScore],
+    );
+  }
 
   @override
   Future<AttendanceOverview> absenceOverview({String? semester}) async =>

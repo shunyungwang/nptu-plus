@@ -7,12 +7,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nptu_campus/app/providers.dart';
 import 'package:nptu_campus/core/theme/app_colors.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
 import 'package:nptu_campus/data/datasources/rwd_student_api.dart';
 import 'package:nptu_campus/domain/entities/semester_table.dart';
 import 'package:nptu_campus/features/grades/grades_page.dart';
 import 'package:nptu_campus/features/student_data_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _summary = '學業平均：0.00  已取得累計學分：0    操行成績：0';
 
@@ -104,6 +106,26 @@ Future<void> _pumpGrades(WidgetTester tester, String summary) async {
 Future<Color?> _colorOfText(WidgetTester tester, String text) async =>
     tester.widget<Text>(find.text(text)).style?.color;
 
+/// 用本機測試帳號登入後開啟成績頁。
+Future<void> _pumpDemoAccount(WidgetTester tester, String account) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final container = ProviderContainer(
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+  );
+  addTearDown(container.dispose);
+  await container
+      .read(authStatusProvider.notifier)
+      .signIn(account: account, password: 'test');
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(theme: buildLightTheme(), home: const GradesPage()),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('成績頁顯示 SCO_AVG 的學業平均、累計學分與操行成績', (tester) async {
     await _pumpGrades(tester, _summary);
@@ -184,6 +206,25 @@ void main() {
 
     expect(await _colorOfText(tester, '69'), theme.colorScheme.error);
     expect(await _colorOfText(tester, '65'), AppSemanticColors.passLight);
+  });
+
+  testWidgets('測試帳號 test（大學部）低於 60 紅色、60 以上藍色', (tester) async {
+    await _pumpDemoAccount(tester, 'test');
+    final theme = buildLightTheme();
+
+    expect(await _colorOfText(tester, '59'), theme.colorScheme.error);
+    expect(await _colorOfText(tester, '60'), AppSemanticColors.passLight);
+    expect(await _colorOfText(tester, '88'), AppSemanticColors.passLight);
+  });
+
+  testWidgets('測試帳號 test1（碩士班）低於 70 紅色、70 以上藍色', (tester) async {
+    await _pumpDemoAccount(tester, 'test1');
+    final theme = buildLightTheme();
+
+    expect(await _colorOfText(tester, '69'), theme.colorScheme.error);
+    expect(await _colorOfText(tester, '70'), AppSemanticColors.passLight);
+    expect(await _colorOfText(tester, '75'), AppSemanticColors.passLight);
+    expect(find.text('92'), findsOneWidget);
   });
 
   test('每門課依課表的開課班級決定及格分數（碩士 70、大學部 60）', () async {
