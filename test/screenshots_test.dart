@@ -31,18 +31,20 @@ import 'package:nptu_campus/features/course_search/course_search_page.dart';
 import 'package:nptu_campus/features/course_selection/course_selection_page.dart';
 import 'package:nptu_campus/features/dashboard/dashboard_page.dart';
 import 'package:nptu_campus/features/grades/grades_page.dart';
+import 'package:nptu_campus/features/layout/layout_catalog.dart';
 import 'package:nptu_campus/features/layout/layout_settings_page.dart';
 import 'package:nptu_campus/features/learning_alert/learning_alert_page.dart';
 import 'package:nptu_campus/features/profile/profile_page.dart';
 import 'package:nptu_campus/features/reward/reward_punish_page.dart';
 import 'package:nptu_campus/features/settings/settings_page.dart';
+import 'package:nptu_campus/features/shell/main_shell.dart';
 import 'package:nptu_campus/features/timetable/timetable_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_auth.dart';
 
 const _fontPath = r'C:\Windows\Fonts\kaiu.ttf';
-const _screenshotDir = '../docs/screenshots';
+const _screenshotDir = 'docs/screenshots';
 
 late SharedPreferences _prefs;
 
@@ -129,6 +131,14 @@ ThemeData _themeFor(bool dark) {
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'ShotFont'),
   );
 }
+
+/// 用實際的 ShellScaffold 包住頁面，讓截圖看到真實的底部導覽列。
+Widget _withShell(String pageId, Widget page) => ShellScaffold(
+  body: page,
+  items: destinationsForIds(kDefaultNavItems),
+  selectedId: pageId,
+  onSelected: (_) {},
+);
 
 /// 公告頁改為爬取公開網站；截圖測試以固定資料取代網路請求。
 class _FakeNewsApi implements NewsApi {
@@ -444,9 +454,12 @@ Future<void> _capture(
     await tester.pumpAndSettle();
   }
   expect(tester.takeException(), isNull);
+  // matchesGoldenFile 的相對路徑以 test/ 為基準，所以加 ../ 指向專案根目錄。
   await expectLater(
     find.byType(MaterialApp),
-    matchesGoldenFile('$_screenshotDir/${name}_${dark ? 'dark' : 'light'}.png'),
+    matchesGoldenFile(
+      '../$_screenshotDir/${name}_${dark ? 'dark' : 'light'}.png',
+    ),
   );
 }
 
@@ -475,46 +488,56 @@ void main() {
       await _capture(
         tester,
         'dashboard',
-        DashboardPage(now: _fixedNow),
+        _withShell('home', DashboardPage(now: _fixedNow)),
         dark: dark,
       );
       await _capture(
         tester,
         'timetable',
-        TimetablePage(now: _fixedNow),
+        _withShell('timetable', TimetablePage(now: _fixedNow)),
         dark: dark,
       );
-      await _capture(tester, 'grades', const GradesPage(), dark: dark);
-      await _capture(tester, 'attendance', const AttendancePage(), dark: dark);
+      await _capture(
+        tester,
+        'grades',
+        _withShell('grades', const GradesPage()),
+        dark: dark,
+      );
+      await _capture(
+        tester,
+        'attendance',
+        _withShell('attendance', const AttendancePage()),
+        dark: dark,
+      );
       await _capture(
         tester,
         'attendance_stats',
-        const AttendancePage(),
+        _withShell('attendance', const AttendancePage()),
         dark: dark,
         beforeShot: (tester) => tester.tap(find.text('課程缺曠統計')),
       );
       await _capture(
         tester,
         'announcements',
-        const AnnouncementsPage(),
+        _withShell('announcements', const AnnouncementsPage()),
         dark: dark,
       );
       await _capture(
         tester,
         'course_selection',
-        const CourseSelectionPage(),
+        _withShell('courseSelection', const CourseSelectionPage()),
         dark: dark,
       );
       await _capture(
         tester,
         'course_search',
-        const CourseSearchPage(),
+        _withShell('courseSearch', const CourseSearchPage()),
         dark: dark,
       );
       await _capture(
         tester,
         'course_search_filter',
-        const CourseSearchPage(),
+        _withShell('courseSearch', const CourseSearchPage()),
         dark: dark,
         beforeShot: (tester) => tester.tap(find.text('全部系所')),
       );
@@ -524,8 +547,18 @@ void main() {
         const CourseDetailPage(openId: '1151001107', title: '(選)巨量資料分析[AI]'),
         dark: dark,
       );
-      await _capture(tester, 'profile', const ProfilePage(), dark: dark);
-      await _capture(tester, 'settings', const SettingsPage(), dark: dark);
+      await _capture(
+        tester,
+        'profile',
+        _withShell('profile', const ProfilePage()),
+        dark: dark,
+      );
+      await _capture(
+        tester,
+        'settings',
+        _withShell('settings', const SettingsPage()),
+        dark: dark,
+      );
       await _capture(
         tester,
         'layout_settings',
@@ -535,13 +568,13 @@ void main() {
       await _capture(
         tester,
         'reward_punish',
-        const RewardPunishPage(),
+        _withShell('rewardPunish', const RewardPunishPage()),
         dark: dark,
       );
       await _capture(
         tester,
         'learning_alert',
-        const LearningAlertPage(),
+        _withShell('learningAlert', const LearningAlertPage()),
         dark: dark,
       );
     });

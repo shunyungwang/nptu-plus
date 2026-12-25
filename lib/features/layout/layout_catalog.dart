@@ -198,6 +198,16 @@ AppDestination? destinationById(String id) {
   return null;
 }
 
+/// 依 id 順序取出有效目的地，忽略不存在的 id。
+List<AppDestination> destinationsForIds(Iterable<String> ids) {
+  final result = <AppDestination>[];
+  for (final id in ids) {
+    final destination = destinationById(id);
+    if (destination != null) result.add(destination);
+  }
+  return result;
+}
+
 AppDestination? destinationByBranch(int branch) {
   for (final item in kDestinations) {
     if (item.branch == branch) return item;
