@@ -10,14 +10,14 @@
 | 專案 | NPTU+ 校務系統 App（國立屏東大學） |
 | Flutter / Dart | Flutter 3.47.5 stable / Dart 3.13.4（`pubspec.yaml` 要求 `sdk: ^3.13.4`） |
 | 平台 | Android（`tw.edu.nptu.campus`），直向 |
-| 目前版本 | `1.1.4+8`（最新 Release：v1.1.4） |
+| 目前版本 | `2.0.0+9`（最新 Release：v2.0.0） |
 | Repo | https://github.com/shunyungwang/nptu-plus.git（branch `main`，`gh` 已登入 `shunyungwang`） |
 | 開發者 | Shunyung Wang（王舜永） |
 | 回覆語言 | 繁體中文、簡短 |
 
 版本號要同時改這三個地方：
 
-- `pubspec.yaml` → `version: 1.1.4+8`
+- `pubspec.yaml` → `version: 2.0.0+9`
 - `lib/features/settings/settings_page.dart` → 設定的版本文字
 - 版本規則：`+數字` 是 Android versionCode，每次發布必須 +1；舊 Release 不可修改或刪除。
 
@@ -30,7 +30,8 @@ lib/
 ├── app/
 │   ├── app.dart                  # MaterialApp + GoRouter（登入導向、StatefulShellRoute）
 │   ├── router.dart               # 路由路徑常數 kRoute*
-│   ├── providers.dart            # authStatus、currentAccount、sessionGeneration、sharedPreferences
+│   ├── providers.dart            # authStatus、currentAccount、sessionGeneration、入口／資料 API Provider 組裝
+│   ├── student_data_providers.dart  # 所有資料 FutureProvider（都 watch session 世代）
 │   └── navigation_history.dart
 ├── core/
 │   ├── constants/app_constants.dart   # 所有學校網址、Cookie 名稱、路徑
@@ -38,21 +39,23 @@ lib/
 │   ├── network/
 │   │   ├── rwd_client.dart            # RWD JSON API 的 Dio
 │   │   ├── webforms_client.dart       # webap Dio + Cookie + 負載平衡站台處理
-│   │   ├── providers.dart             # dioProvider、webFormsDioProvider、portalApiProvider…
+│   │   ├── providers.dart             # dioProvider、webFormsDioProvider、cookieJarProvider、authSessionStorageProvider
 │   │   └── api_error_mapper.dart
 │   ├── storage/auth_session_storage.dart  # 帳密與 cookie 存在 flutter_secure_storage
-│   ├── demo/                     # 測試帳號 test/test 的假資料模式
+│   ├── demo/demo_mode.dart        # 測試帳號 test／test1 的登入判斷與模式開關
 │   ├── theme/                    # Design System（顏色、字級、間距、圓角、元件樣式）
 │   ├── widgets/                  # app_surfaces（AppCard、AppSectionHeader、空/錯/載入畫面）、app_picker
-│   └── utils/                    # course_format、period_format
+│   └── utils/                    # course_format、period_format、field_labels
 ├── data/
+│   ├── contracts/                # 資料介面（StudentDataApi、LeaveApi、RecordApi、CourseSearchApi、PortalApi、ModuleApi、ActivityApi、CalendarApi、NewsApi）
 │   ├── datasources/
 │   │   ├── rwd_*.dart                 # rwdapp.nptu.edu.tw/api（帳號密碼登入後的 JSON API）
 │   │   ├── webforms_*.dart            # webap.nptu.edu.tw WebForms（入口、模組頁、課程查詢、照片）
 │   │   ├── nptu_news_api.dart         # 公開公告（爬 www.nptu.edu.tw）
 │   │   ├── nptu_activity_api.dart     # 活動報名（爬 webap /aes/aes/aee0010.aspx）
 │   │   └── nptu_calendar_api.dart     # 課務組行事曆
-│   ├── parsers/                  # HTML → Markdown、WebForms 表單解析、個資解析、欄位中文名
+│   ├── demo/                     # 測試模式假資料與 Demo API 實作（直接介面實作，不連網）
+│   ├── parsers/                  # HTML → Markdown、WebForms 表單解析、個資解析
 │   └── repositories/rwd_auth_repository.dart
 ├── domain/
 │   ├── entities/                 # 課表、選課、出缺勤、個資等模型
@@ -73,8 +76,7 @@ lib/
     ├── calendar/ activities/ profile/ records/ reward/ learning_alert/
     ├── layout/                   # 底部導覽列與首頁常用功能自訂
     ├── settings/settings_page.dart
-    ├── widgets/                  # widget_sync_service.dart（Dart → Android 小工具同步）
-    └── student_data_providers.dart    # 所有資料 FutureProvider（都 watch session 世代）
+    └── widgets/                  # widget_sync_service.dart（Dart → Android 小工具同步）
 android/app/src/main/kotlin/tw/edu/nptu/campus/
 ├── MainActivity.kt
 └── widgets/                      # 桌面小工具（今天、整週課表、當月行事曆）
@@ -101,7 +103,7 @@ docs/                             # 舊分析文件（見第 8 節：預設不�
    - 模組頁：`portal_webview_page.dart` 用 WebView 開校方原頁面，帶入 `.PaAuth`、`UNIVWeb_SessionId`、`TS01*` cookie。
    - 課程查詢：`webforms_course_search_api.dart`（A0428S，訪客免登入）。
 3. **公開網頁爬蟲**：公告、活動報名、行事曆（`nptu_news_api.dart`、`nptu_activity_api.dart`、`nptu_calendar_api.dart`）。
-4. **示範模式**：帳號 `test`／密碼 `test`，`demoModeProvider` 控制，全部用 `core/demo/demo_data.dart` 假資料，不連網。
+4. **示範模式**：帳號 `test`／密碼 `test`，`demoModeProvider` 控制，全部用 `data/demo/` 的假資料（`demo_fixtures.dart` 與各 Demo API），不連網。
 
 狀態管理一律 Riverpod。所有帳號相關的 `FutureProvider` 都要呼叫 `_watchSession(ref)`（watch `sessionGenerationProvider` 與 `currentAccountProvider`），換帳號或 Session 過期時世代 +1，舊快取自動作廢，避免看到上一個帳號的資料。
 
@@ -110,7 +112,7 @@ docs/                             # 舊分析文件（見第 8 節：預設不�
 
 - **校務系統負載平衡（2026-12 起）**：入口會 302 轉到 `webap` 或 `webap2`，路徑前綴在 `/Web`、`/web`、`/web1`、`/Web1` 之間變動，並帶 `?loadbalance=數字`。
   - 解法在 `core/network/webforms_client.dart`：`webFormsSite`、`webFormsResolve`、`webFormsSend`、`_adoptSite`、`isWebApHost`。所有 webap 請求都要用 `webFormsSend`，才會跟隨 302 並記住目前站台。
-  - 快速存取存的是加入當下的網址，開啟前一定要用 `WebFormsPortalApi.resolveModuleUrl` 換成目前站台，不然會顯示「未檢測到您的登入資訊」。
+  - 快速存取存的是加入當下的網址，開啟前一定要用 `PortalApi.resolveModuleUrl` 換成目前站台，不然會顯示「未檢測到您的登入資訊」。
   - WebView 的 cookie domain 要用 `widget.url` 的 host。
 - **Cookie**：`PersistCookieJar(ignoreExpires: true)`（`.PaAuth` 是 session cookie）；`_TolerantCookieManager` 會跳過格式錯誤的 `Set-Cookie`；`_LoginExpiredInterceptor` 略過 3xx，並排除公開頁（`Secure/default.aspx`、`CaptchaCreator.aspx`）。
 - **登入過期判斷**：HTML 含「未檢測到您的登入資訊」或 `isRedirectShell(html)`。
@@ -214,6 +216,7 @@ gh release list --limit 6
 | 1.1.2 | `02df007` | 修正校務系統負載平衡轉址、Cookie 例外、內嵌網頁站台 |
 | 1.1.3 | `5e0dd22` + `b7fc7bf` | 快速存取修正站台網址、新增編輯排序按鈕 |
 | 1.1.4 | `de822c8` + `0cf4791` + `18d11d2` + `68d4380` + `0640ea5` + `5e6c1a1` + `22549d3` + `3fec226` + `c3bde09` + `00a54ec` | 成績頁顯示學業平均／累計學分／操行成績（單列三欄置中）、成績依分數著色（碩士課 70、大學部課 60）、修正快速存取拖曳背景、測試模式 BFBZ001 成績改 59、成績列加上課程類別與必選修、新增測試帳號（test/test 大學部、test1/test1 碩士班） |
+| 2.0.0 | `9446ade` | 架構優化：純資料型別搬 domain、統一 contracts 介面、demo 與 API 介面化、解除 core→data、Provider 與欄位對照搬 app／core、feature／測試 import 清理；版本 2.0.0+9 |
 
 
 ## 8. 已知未套用／可延伸的功能
