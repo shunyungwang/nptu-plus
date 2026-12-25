@@ -8,104 +8,18 @@ import 'package:dio/dio.dart';
 
 import '../../core/errors/failures.dart';
 import '../../core/network/api_error_mapper.dart';
+import '../../domain/entities/leave.dart';
 import '../../domain/entities/semester_table.dart';
+import '../contracts/leave_api.dart';
 import 'rwd_json.dart';
 
-/// 一個請假節次（顯示標籤與 API 數值）。
-class LeaveLesson {
-  const LeaveLesson(this.label, this.value);
-
-  final String label;
-  final int value;
-}
-
-/// 一筆請假紀錄。
-class RwdLeaveRecord {
-  const RwdLeaveRecord({
-    required this.excuseId,
-    required this.dateValue,
-    required this.dateLabel,
-    required this.lessons,
-    required this.lessonsLabel,
-    required this.type,
-    required this.reason,
-    required this.status,
-    required this.cancellable,
-    required this.revokeDate,
-    this.filePk = '',
-  });
-
-  final String excuseId;
-
-  /// API 原始日期（民國 `1151030`），取消時要原樣送回。
-  final String dateValue;
-  final String dateLabel;
-  final String lessons;
-  final String lessonsLabel;
-  final String type;
-  final String reason;
-  final String status;
-
-  /// 校方是否允許取消（`getRevokable` 有對應資料）。
-  final bool cancellable;
-
-  /// 取消時要送出的日期：西元 `20261125`（不是清單上的民國 `1151125`）。
-  final String revokeDate;
-
-  final String filePk;
-}
-
-/// 請假頁一次需要的資料。
-class RwdLeaveData {
-  const RwdLeaveData({
-    required this.semesters,
-    required this.selected,
-    required this.types,
-    required this.records,
-  });
-
-  final List<SemesterOption> semesters;
-  final String selected;
-  final List<SemesterOption> types;
-  final List<RwdLeaveRecord> records;
-}
-
-class RwdLeaveApi {
+class RwdLeaveApi implements LeaveApi {
   RwdLeaveApi(this._dio, {this.onSessionExpired});
 
   final Dio _dio;
   final void Function()? onSessionExpired;
 
-  /// 請假節次：標籤與校方 API 的數值對照（取自 RWD WebApp 的請假表單）。
-  ///
-  /// 只有 15 個節次，沒有 10～14 節；`9` 與 `A` 是不同節次
-  /// （`9` 是 08-09 合併節，`A` 才是第 9 節）。
-  static const List<LeaveLesson> lessons = [
-    LeaveLesson('M', 78),
-    LeaveLesson('1', 1),
-    LeaveLesson('2', 2),
-    LeaveLesson('3', 3),
-    LeaveLesson('4', 4),
-    LeaveLesson('N', 45),
-    LeaveLesson('5', 5),
-    LeaveLesson('6', 6),
-    LeaveLesson('7', 7),
-    LeaveLesson('8', 8),
-    LeaveLesson('9', 89),
-    LeaveLesson('A', 9),
-    LeaveLesson('B', 10),
-    LeaveLesson('C', 11),
-    LeaveLesson('D', 12),
-  ];
-
-  /// 標籤（`M`、`1`…`D`）轉成 API 要的數值。
-  static int lessonValue(String label) {
-    for (final lesson in lessons) {
-      if (lesson.label == label) return lesson.value;
-    }
-    return int.tryParse(label) ?? 0;
-  }
-
+  @override
   Future<RwdLeaveData> load({String? semester}) async {
     final options = await _post('/user/score/options', {
       'semester': const {},
@@ -166,6 +80,7 @@ class RwdLeaveApi {
   }
 
   /// 送出請假申請。附件選填；`leaveLessons` 使用節次代碼（`01`、`N`…）。
+  @override
   Future<void> apply({
     required DateTime date,
     required List<String> lessons,
@@ -178,7 +93,7 @@ class RwdLeaveApi {
     // `invalid_parameter ... This parameter is number but not string`）。
     final payload = <String, dynamic>{
       'leavedate': _isoDate(date),
-      'leaveLessons': lessons.map(RwdLeaveApi.lessonValue).toList(),
+      'leaveLessons': lessons.map(leaveLessonValue).toList(),
       'leaveType': type,
       'leaveReason': reason,
     };
@@ -250,6 +165,7 @@ class RwdLeaveApi {
   ///
   /// 校方前端送的 `EXCUSE_DT` 是 `getRevokable` 列上的西元日期（`EXCUSE_DT` 直接
   /// `parseInt`），不是紀錄清單的民國日期；送民國日期伺服器找不到資料，回 500。
+  @override
   Future<void> revoke(RwdLeaveRecord record) async {
     final response = await _rawPost('/user/leave-application/revoke', {
       'EXCUSE_ID': record.excuseId,

@@ -10,13 +10,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/providers.dart';
 import '../../core/errors/failures.dart';
-import '../../core/network/providers.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/utils/field_labels.dart';
 import '../../core/widgets/app_surfaces.dart';
-import '../../data/datasources/webforms_module_api.dart';
-import '../../data/parsers/field_labels.dart';
+import '../../data/contracts/module_api.dart';
+import '../../domain/entities/module.dart';
 import '../shell/app_back_button.dart';
 
 part 'portal_module_widgets.dart';
@@ -40,7 +41,7 @@ class _PortalModulePageState extends ConsumerState<PortalModulePage> {
   String? _error;
   bool _busy = false;
 
-  WebFormsModuleApi get _api => ref.read(moduleApiProvider);
+  ModuleApi get _api => ref.read(moduleApiProvider);
 
   @override
   void initState() {

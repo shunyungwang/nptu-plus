@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nptu_campus/data/datasources/nptu_calendar_api.dart';
+import 'package:nptu_campus/domain/entities/campus_calendar.dart';
 import 'package:nptu_campus/features/widgets/widget_bridge.dart';
 
 void main() {

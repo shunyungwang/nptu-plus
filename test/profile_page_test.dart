@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
 import 'package:nptu_campus/data/parsers/student_profile_parser.dart';
 import 'package:nptu_campus/features/profile/profile_page.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 
 void main() {
   late final profile = parseStudentProfile(

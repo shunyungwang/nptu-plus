@@ -3,12 +3,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
 import 'package:nptu_campus/core/utils/course_format.dart';
 import 'package:nptu_campus/domain/entities/course_selection.dart';
 import 'package:nptu_campus/domain/entities/semester_table.dart';
 import 'package:nptu_campus/features/course_selection/course_selection_page.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 
 void main() {
   test('授課教師去掉校內代碼', () {

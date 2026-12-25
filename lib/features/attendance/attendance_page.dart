@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/student_data_providers.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_picker.dart';
@@ -15,7 +16,6 @@ import '../../core/widgets/app_surfaces.dart';
 import '../../domain/entities/attendance_overview.dart';
 import '../../domain/entities/semester_table.dart';
 import '../shell/app_back_button.dart';
-import '../student_data_providers.dart';
 
 /// 核定狀態篩選（鍵值對應校方 `CHECK_M`；`all` 表示全部、`null` 表示未核定）。
 const List<(String, String)> _statusFilters = [

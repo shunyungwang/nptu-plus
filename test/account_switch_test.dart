@@ -5,13 +5,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
-import 'package:nptu_campus/core/network/providers.dart';
-import 'package:nptu_campus/data/datasources/student_data_api.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
+import 'package:nptu_campus/data/contracts/student_data_api.dart';
 import 'package:nptu_campus/domain/entities/attendance_overview.dart';
 import 'package:nptu_campus/domain/entities/course_selection.dart';
 import 'package:nptu_campus/domain/entities/semester_table.dart';
 import 'package:nptu_campus/domain/entities/student_profile.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 
 import 'support/fake_auth.dart';
 

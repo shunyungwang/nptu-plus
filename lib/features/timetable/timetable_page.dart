@@ -8,11 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../app/student_data_providers.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/course_format.dart';
 import '../../core/widgets/app_surfaces.dart';
-import '../student_data_providers.dart';
 import '../widgets/widget_bridge.dart';
 
 const _days = <String>['一', '二', '三', '四', '五', '六', '日'];

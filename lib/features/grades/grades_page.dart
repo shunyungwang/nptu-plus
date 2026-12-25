@@ -4,13 +4,13 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/student_data_providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_picker.dart';
 import '../../core/widgets/app_surfaces.dart';
 import '../../domain/entities/semester_table.dart';
-import '../student_data_providers.dart';
 
 class GradesPage extends ConsumerStatefulWidget {
   const GradesPage({super.key});

@@ -8,8 +8,8 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_picker.dart';
 import '../../core/widgets/app_surfaces.dart';
-import '../../data/datasources/rwd_record_api.dart';
 import '../../domain/entities/semester_table.dart';
+import '../../domain/entities/student_record.dart';
 import '../shell/app_back_button.dart';
 
 class RecordListPage extends ConsumerStatefulWidget {

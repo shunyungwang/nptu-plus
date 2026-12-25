@@ -1,14 +1,12 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nptu_campus/data/datasources/nptu_activity_api.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
+import 'package:nptu_campus/data/contracts/activity_api.dart';
+import 'package:nptu_campus/domain/entities/activity.dart';
 import 'package:nptu_campus/features/activities/activities_page.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 
-class _FakeActivityApi extends NptuActivityApi {
-  _FakeActivityApi() : super(dio: Dio());
-
+class _FakeActivityApi implements ActivityApi {
   @override
   Future<List<NptuActivity>> fetch() async => const [
     NptuActivity(

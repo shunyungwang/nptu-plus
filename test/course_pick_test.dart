@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nptu_campus/data/datasources/rwd_course_search_api.dart';
+import 'package:nptu_campus/data/contracts/course_search_api.dart';
+import 'package:nptu_campus/domain/entities/course_search.dart';
 
 CourseSearchItem _item(String title, String code, String teacher, String cls) =>
     CourseSearchItem(

@@ -11,7 +11,7 @@ import 'package:flutter/services.dart' show MethodChannel;
 
 import '../../core/utils/course_format.dart';
 import '../../core/utils/period_format.dart';
-import '../../data/datasources/nptu_calendar_api.dart';
+import '../../domain/entities/campus_calendar.dart';
 
 class WidgetBridge {
   const WidgetBridge._();

@@ -18,9 +18,9 @@ import '../../core/network/api_error_mapper.dart';
 import '../../domain/entities/attendance_overview.dart';
 import '../../domain/entities/course_selection.dart';
 import '../../domain/entities/semester_table.dart';
-import 'rwd_json.dart';
 import '../../domain/entities/student_profile.dart';
-import 'student_data_api.dart';
+import '../contracts/student_data_api.dart';
+import 'rwd_json.dart';
 
 class RwdStudentApi implements StudentDataApi {
   RwdStudentApi(this._dio, {this.onSessionExpired, this.loadPhoto});

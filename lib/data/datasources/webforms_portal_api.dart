@@ -18,48 +18,10 @@ import '../../core/constants/app_constants.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/api_error_mapper.dart';
 import '../../core/network/webforms_client.dart';
+import '../../domain/entities/portal.dart';
+import '../contracts/portal_api.dart';
 import '../parsers/html_to_markdown.dart';
 import '../parsers/webforms_parsers.dart';
-
-/// 一次登入所需的資料：表單隱藏欄位 + 當下這張驗證碼。
-class PortalLoginForm {
-  const PortalLoginForm({
-    required this.hiddenFields,
-    required this.captchaBytes,
-  });
-
-  final Map<String, String> hiddenFields;
-  final Uint8List captchaBytes;
-}
-
-/// 選單中的一個模組。
-class PortalMenuEntry {
-  const PortalMenuEntry({
-    required this.code,
-    required this.title,
-    required this.url,
-  });
-
-  final String code;
-  final String title;
-  final String url;
-}
-
-/// 選單中的一個分類（例如「個人資料」）。
-class PortalMenuGroup {
-  const PortalMenuGroup({required this.title, required this.entries});
-
-  final String title;
-  final List<PortalMenuEntry> entries;
-}
-
-/// 入口頁頁首資訊：登入者名稱與目前線上人數。
-class PortalHeaderInfo {
-  const PortalHeaderInfo({this.userName = '', this.onlineCount});
-
-  final String userName;
-  final int? onlineCount;
-}
 
 /// 解析 Main.aspx 頁首：`CommonHeader_lblName`（例如「王舜永(正式伺服器)」）
 /// 與「線上人數」圖示後面的「34人」。
@@ -77,37 +39,14 @@ PortalHeaderInfo parsePortalHeader(String html) {
   );
 }
 
-/// 入口頁內容。
-class PortalOverview {
-  const PortalOverview({
-    required this.title,
-    required this.markdown,
-    required this.menu,
-    this.header = const PortalHeaderInfo(),
-  });
-
-  final PortalHeaderInfo header;
-
-  final String title;
-  final String markdown;
-  final List<PortalMenuGroup> menu;
-}
-
-/// 單一模組頁內容。
-class PortalMarkdownPage {
-  const PortalMarkdownPage({required this.title, required this.markdown});
-
-  final String title;
-  final String markdown;
-}
-
-class WebFormsPortalApi {
+class WebFormsPortalApi implements PortalApi {
   WebFormsPortalApi(this._dio, {CookieJar? cookieJar}) : _jar = cookieJar;
 
   final Dio _dio;
   final CookieJar? _jar;
 
   /// 目前是否已有可用的校務資訊系統 Session（`.PaAuth`）。
+  @override
   Future<bool> isLoggedIn() async {
     try {
       final html = await _get(AppConstants.mainPagePath);
@@ -118,6 +57,7 @@ class WebFormsPortalApi {
   }
 
   /// 取得登入頁（確保 Session 存在）與驗證碼。
+  @override
   Future<PortalLoginForm> prepareLogin() async {
     final html = await _get(AppConstants.loginPagePath);
     if (!html.contains('LoginStd:txtAccount')) {
@@ -130,6 +70,7 @@ class WebFormsPortalApi {
   }
 
   /// 只換一張驗證碼（隱藏欄位在同一個 Session 內仍然有效）。
+  @override
   Future<Uint8List> refreshCaptcha() async {
     try {
       final response = await webFormsSend<List<int>>(
@@ -148,6 +89,7 @@ class WebFormsPortalApi {
   }
 
   /// 送出登入。成功時不拋錯；失敗時丟出對應的 [Failure]。
+  @override
   Future<void> signIn({
     required PortalLoginForm form,
     required String account,
@@ -185,6 +127,7 @@ class WebFormsPortalApi {
   /// 流程（實測）：GET `Main.aspx` 取隱藏欄位，再 POST 同一頁並帶
   /// `CommonHeader:ibtLogOut.x/y`。無論結果如何都會清掉本機 `.PaAuth`，
   /// 避免下次帶著已失效的 Session 進站。
+  @override
   Future<bool> signOut() async {
     var confirmed = false;
     try {
@@ -204,7 +147,10 @@ class WebFormsPortalApi {
     } finally {
       final site = webFormsSite(_dio);
       await _jar?.delete(Uri.parse(AppConstants.baseUrl), true);
-      await _jar?.delete(Uri.parse('${site.scheme}://${site.authority}/'), true);
+      await _jar?.delete(
+        Uri.parse('${site.scheme}://${site.authority}/'),
+        true,
+      );
     }
     return confirmed;
   }
@@ -213,9 +159,11 @@ class WebFormsPortalApi {
   ///
   /// 快速存取存的是加入當下的網址；下次登入後站台可能已換，
   /// 直接開舊網址會被學校系統當成未登入。
+  @override
   String resolveModuleUrl(String url) => webFormsResolve(_dio, url).toString();
 
   /// 登入後的 webap cookie（供內嵌瀏覽器帶入，讓模組頁可直接操作）。
+  @override
   Future<Map<String, String>> sessionCookies() async {
     final jar = _jar;
     if (jar == null) return const {};
@@ -235,6 +183,7 @@ class WebFormsPortalApi {
   }
 
   /// 登入後的入口內容：主要內容 + 功能選單。
+  @override
   Future<PortalOverview> loadOverview() async {
     final mainHtml = await _get(AppConstants.mainPagePath);
     if (_isLoggedOut(mainHtml)) throw SessionExpiredFailure();
@@ -246,19 +195,6 @@ class WebFormsPortalApi {
       markdown: htmlToMarkdown(mainHtml),
       menu: parsePortalMenu(menuHtml, menuUrl: menuUrl),
       header: parsePortalHeader(mainHtml),
-    );
-  }
-
-  /// 讀取任一功能模組頁，並轉成 Markdown。
-  Future<PortalMarkdownPage> loadPage(
-    String url, {
-    required String title,
-  }) async {
-    final html = await _get(url);
-    if (_isLoggedOut(html)) throw SessionExpiredFailure();
-    return PortalMarkdownPage(
-      title: _pageTitle(html) ?? title,
-      markdown: htmlToMarkdown(html),
     );
   }
 

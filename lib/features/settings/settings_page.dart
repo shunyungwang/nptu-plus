@@ -219,7 +219,7 @@ class _AboutCard extends StatelessWidget {
               horizontal: AppDimensions.cardPadding,
             ),
             title: Text('版本', style: theme.textTheme.bodyMedium),
-            trailing: Text('1.1.4+8', style: theme.textTheme.bodySmall),
+            trailing: Text('2.0.0+9', style: theme.textTheme.bodySmall),
           ),
           const Divider(height: 1),
           ListTile(

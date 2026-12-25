@@ -13,13 +13,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/navigation_history.dart';
+import '../../app/student_data_providers.dart';
 import '../../core/errors/failures.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
-import '../../data/datasources/rwd_leave_api.dart';
+import '../../domain/entities/leave.dart';
 import '../shell/app_back_button.dart';
-import '../student_data_providers.dart';
 
 const _filePicker = MethodChannel('tw.edu.nptu.campus/file_picker');
 
@@ -277,8 +277,8 @@ class _LeaveRequestTabState extends ConsumerState<_LeaveRequestTab> {
   /// 依校方節次順序（M、1～9、N、A～D）排序，而不是字母順序。
   List<String> get _orderedLessons {
     final order = {
-      for (var index = 0; index < RwdLeaveApi.lessons.length; index++)
-        RwdLeaveApi.lessons[index].label: index,
+      for (var index = 0; index < kLeaveLessons.length; index++)
+        kLeaveLessons[index].label: index,
     };
     return _selectedLessons.toList()
       ..sort((a, b) => (order[a] ?? 99).compareTo(order[b] ?? 99));
@@ -370,7 +370,7 @@ class _LessonChips extends StatelessWidget {
       spacing: AppSpacing.s,
       runSpacing: AppSpacing.xs,
       children: [
-        for (final lesson in RwdLeaveApi.lessons)
+        for (final lesson in kLeaveLessons)
           FilterChip(
             label: Text(lesson.label),
             selected: selected.contains(lesson.label),

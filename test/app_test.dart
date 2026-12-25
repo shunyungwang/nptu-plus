@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/app.dart';
 import 'package:nptu_campus/app/providers.dart';
-import 'package:nptu_campus/core/network/providers.dart';
 import 'package:nptu_campus/core/storage/theme_storage.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';

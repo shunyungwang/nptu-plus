@@ -3,8 +3,8 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/student_data_providers.dart';
 import '../../core/errors/failures.dart';
-import '../student_data_providers.dart';
 import 'widget_bridge.dart';
 
 class WidgetSyncResult {

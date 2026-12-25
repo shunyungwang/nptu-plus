@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nptu_campus/data/datasources/rwd_course_search_api.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
+import 'package:nptu_campus/domain/entities/course_search.dart';
 import 'package:nptu_campus/features/course_search/course_detail_page.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 
 void main() {
   testWidgets('課程資訊預設展開，其他欄位預設收折且可展開', (tester) async {

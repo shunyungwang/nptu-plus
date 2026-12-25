@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
 import 'package:nptu_campus/core/demo/demo_mode.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -64,10 +64,7 @@ void main() {
     expect(master.read(currentAccountProvider), 'test1');
     final masterGrades = await master.read(gradesProvider(null).future);
     expect(masterGrades.passingScores, everyElement(70));
-    expect(
-      masterGrades.rows.map((row) => row.last),
-      containsAll(['69', '70']),
-    );
+    expect(masterGrades.rows.map((row) => row.last), containsAll(['69', '70']));
   });
 
   test('測試帳號的請假與課程查詢走本機資料', () async {
@@ -97,6 +94,10 @@ void main() {
     );
     expect(result.items, isNotEmpty);
     expect((await searchApi.detail(result.items.first.openId)), isNotEmpty);
+    expect(
+      await searchApi.syllabus(code: 'CSIE3101', name: '多媒體通訊'),
+      isNotEmpty,
+    );
   });
 
   test('登出測試帳號會關閉本機模式', () async {

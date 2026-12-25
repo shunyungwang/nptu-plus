@@ -5,6 +5,9 @@
 /// 舊帳號的課表、成績、個資仍留在快取中，就會出现「B 帳號看到 A 資料」。
 /// 因此所有帳號資料 Provider 都 `watch` 這個世代值：
 /// 每次登入、登出、Session 逾期都 +1，相關 Provider 立刻作廢並以新帳號重取。
+///
+/// 檔案末端也組裝需要 concrete 實作的入口／資料 API Provider（PortalApi、
+/// ModuleApi、AuthRepository）。
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +15,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/demo/demo_mode.dart';
 import '../core/network/providers.dart';
+import '../data/contracts/module_api.dart';
+import '../data/contracts/portal_api.dart';
+import '../data/datasources/webforms_module_api.dart';
+import '../data/datasources/webforms_portal_api.dart';
+import '../data/repositories/rwd_auth_repository.dart';
+import '../domain/repositories/auth_repository.dart';
 
 /// SharedPreferences 實例（main.dart 啟動時注入）。
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -125,3 +134,25 @@ class AuthStatusController extends Notifier<AuthStatus> {
     state = AuthStatus.loggedOut;
   }
 }
+
+/// 校務資訊系統入口（驗證碼登入、主要內容、功能選單）。
+final portalApiProvider = Provider<PortalApi>(
+  (ref) => WebFormsPortalApi(
+    ref.watch(webFormsDioProvider),
+    cookieJar: ref.watch(cookieJarProvider),
+  ),
+);
+
+/// 校務資訊系統的通用模組頁（原生表單 + PostBack）。
+final moduleApiProvider = Provider<ModuleApi>(
+  (ref) => WebFormsModuleApi(ref.watch(webFormsDioProvider)),
+);
+
+/// 校務系統 Auth Repository（RWD API：帳號密碼，無驗證碼）。
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => RwdAuthRepository(
+    ref.watch(dioProvider),
+    ref.watch(authSessionStorageProvider),
+    cookieJar: ref.watch(cookieJarProvider),
+  ),
+);

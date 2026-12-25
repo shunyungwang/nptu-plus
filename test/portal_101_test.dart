@@ -14,9 +14,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/parser.dart' as html_parser;
-import 'package:nptu_campus/core/network/providers.dart';
+import 'package:nptu_campus/app/providers.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
+import 'package:nptu_campus/data/contracts/module_api.dart';
 import 'package:nptu_campus/data/datasources/webforms_module_api.dart';
+import 'package:nptu_campus/domain/entities/module.dart';
 import 'package:nptu_campus/features/portal/portal_module_page.dart';
 
 final Directory _dir = Directory('analysis/crawl/pages');
@@ -349,8 +351,8 @@ class _Submit {
 }
 
 /// 不連線的模組 API：load 回傳解析後的頁面，submit 只記錄、不送出。
-class _FakeApi extends WebFormsModuleApi {
-  _FakeApi(this.html, this.url) : super(Dio());
+class _FakeApi implements ModuleApi {
+  _FakeApi(this.html, this.url);
 
   final String html;
   final String url;

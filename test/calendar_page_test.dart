@@ -1,14 +1,12 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nptu_campus/data/datasources/nptu_calendar_api.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
+import 'package:nptu_campus/data/contracts/calendar_api.dart';
+import 'package:nptu_campus/domain/entities/campus_calendar.dart';
 import 'package:nptu_campus/features/calendar/calendar_page.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 
-class _FakeCalendarApi extends NptuCalendarApi {
-  _FakeCalendarApi() : super(dio: Dio());
-
+class _FakeCalendarApi implements CalendarApi {
   @override
   Future<NptuCalendarData> fetch() async => const NptuCalendarData(
     entries: [

@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
+import '../../app/student_data_providers.dart';
 import '../../core/demo/demo_mode.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/providers.dart';
@@ -15,9 +17,9 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
-import '../../data/datasources/webforms_portal_api.dart';
+import '../../data/contracts/portal_api.dart';
+import '../../domain/entities/portal.dart';
 import '../shell/app_back_button.dart';
-import '../student_data_providers.dart';
 import 'portal_quick_access.dart';
 import 'portal_webview_page.dart';
 import 'portal_widgets.dart';
@@ -35,7 +37,7 @@ class _PortalPageState extends ConsumerState<PortalPage> {
   final _captchaController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  WebFormsPortalApi get _api => ref.read(portalApiProvider);
+  PortalApi get _api => ref.read(portalApiProvider);
 
   _Stage _stage = _Stage.loading;
   PortalLoginForm? _form;
@@ -656,10 +658,7 @@ class _QuickAccessOrderSheet extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '調整快速存取順序',
-                          style: theme.textTheme.titleMedium,
-                        ),
+                        Text('調整快速存取順序', style: theme.textTheme.titleMedium),
                         Text(
                           '按住右側圖示上下拖曳，放開後自動儲存',
                           style: theme.textTheme.bodySmall,
@@ -721,7 +720,9 @@ class _QuickAccessOrderSheet extends ConsumerWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: theme.colorScheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
                                 ),
                                 child: Text(
                                   entry.code,

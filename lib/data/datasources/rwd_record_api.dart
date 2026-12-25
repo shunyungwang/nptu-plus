@@ -10,44 +10,23 @@ import 'package:dio/dio.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/api_error_mapper.dart';
 import '../../domain/entities/semester_table.dart';
+import '../../domain/entities/student_record.dart';
+import '../contracts/record_api.dart';
 import 'rwd_json.dart';
 
-/// 一筆紀錄（日期與內容）。
-class StudentRecordEntry {
-  const StudentRecordEntry({required this.time, required this.content});
-
-  final String time;
-  final String content;
-
-  bool get isEmpty => time.isEmpty && content.isEmpty;
-}
-
-/// 一頁紀錄資料。
-class StudentRecordData {
-  const StudentRecordData({
-    required this.semesters,
-    required this.selected,
-    required this.entries,
-  });
-
-  final List<SemesterOption> semesters;
-
-  /// 目前顯示的學期（`115-1`）。
-  final String selected;
-  final List<StudentRecordEntry> entries;
-}
-
-class RwdRecordApi {
+class RwdRecordApi implements RecordApi {
   RwdRecordApi(this._dio, {this.onSessionExpired});
 
   final Dio _dio;
   final void Function()? onSessionExpired;
 
   /// 個人獎懲。
+  @override
   Future<StudentRecordData> rewardPunish({String? semester}) =>
       _load('/user/reward-punishment', semester: semester);
 
   /// 學習預警。
+  @override
   Future<StudentRecordData> learningAlert({String? semester}) =>
       _load('/user/learning-alert', semester: semester);
 

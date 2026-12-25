@@ -11,30 +11,30 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
-import 'package:nptu_campus/core/network/providers.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
 import 'package:nptu_campus/core/theme/app_dimensions.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
+import 'package:nptu_campus/data/contracts/course_search_api.dart';
+import 'package:nptu_campus/data/contracts/news_api.dart';
 import 'package:nptu_campus/data/parsers/student_profile_parser.dart';
-import 'package:nptu_campus/domain/entities/semester_table.dart';
-import 'package:dio/dio.dart';
-import 'package:nptu_campus/data/datasources/nptu_news_api.dart';
-import 'package:nptu_campus/data/datasources/rwd_course_search_api.dart';
-import 'package:nptu_campus/data/datasources/rwd_record_api.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 import 'package:nptu_campus/domain/entities/attendance_overview.dart';
+import 'package:nptu_campus/domain/entities/course_search.dart';
+import 'package:nptu_campus/domain/entities/course_selection.dart';
+import 'package:nptu_campus/domain/entities/news.dart';
+import 'package:nptu_campus/domain/entities/semester_table.dart';
+import 'package:nptu_campus/domain/entities/student_record.dart';
 import 'package:nptu_campus/features/announcements/announcements_page.dart';
 import 'package:nptu_campus/features/attendance/attendance_page.dart';
+import 'package:nptu_campus/features/auth/login_page.dart';
 import 'package:nptu_campus/features/course_search/course_detail_page.dart';
-import 'package:nptu_campus/features/layout/layout_settings_page.dart';
-import 'package:nptu_campus/features/learning_alert/learning_alert_page.dart';
-import 'package:nptu_campus/features/reward/reward_punish_page.dart';
 import 'package:nptu_campus/features/course_search/course_search_page.dart';
 import 'package:nptu_campus/features/course_selection/course_selection_page.dart';
-import 'package:nptu_campus/domain/entities/course_selection.dart';
-import 'package:nptu_campus/features/auth/login_page.dart';
 import 'package:nptu_campus/features/dashboard/dashboard_page.dart';
 import 'package:nptu_campus/features/grades/grades_page.dart';
+import 'package:nptu_campus/features/layout/layout_settings_page.dart';
+import 'package:nptu_campus/features/learning_alert/learning_alert_page.dart';
 import 'package:nptu_campus/features/profile/profile_page.dart';
+import 'package:nptu_campus/features/reward/reward_punish_page.dart';
 import 'package:nptu_campus/features/settings/settings_page.dart';
 import 'package:nptu_campus/features/timetable/timetable_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -131,7 +131,7 @@ ThemeData _themeFor(bool dark) {
 }
 
 /// 公告頁改為爬取公開網站；截圖測試以固定資料取代網路請求。
-class _FakeNewsApi extends NptuNewsApi {
+class _FakeNewsApi implements NewsApi {
   @override
   Future<NptuNewsPage> fetch({
     String categoryId = '1044',
@@ -153,9 +153,7 @@ class _FakeNewsApi extends NptuNewsApi {
 }
 
 /// 課程查詢／詳細資訊的固定資料（不連校務 API）。
-class _FakeCourseApi extends RwdCourseSearchApi {
-  _FakeCourseApi() : super(Dio());
-
+class _FakeCourseApi with CourseSearchBase implements CourseSearchApi {
   static const _options = CourseSearchOptions(
     semesters: [
       SemesterOption('115-1', '115學年第1學期'),

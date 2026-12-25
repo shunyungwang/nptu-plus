@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
-import 'package:nptu_campus/data/datasources/webforms_portal_api.dart';
+import 'package:nptu_campus/domain/entities/portal.dart';
 import 'package:nptu_campus/features/portal/portal_quick_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,9 +21,8 @@ Future<ProviderContainer> _container() async {
   return container;
 }
 
-Iterable<String> containerCodes(ProviderContainer container) => container
-    .read(portalQuickAccessProvider)
-    .map((entry) => entry.code);
+Iterable<String> containerCodes(ProviderContainer container) =>
+    container.read(portalQuickAccessProvider).map((entry) => entry.code);
 
 void main() {
   test('星號加入與移除快速存取，並寫回 SharedPreferences', () async {
@@ -81,10 +80,7 @@ void main() {
 
     // 把第一項移到最後。
     await notifier.reorder(0, 1);
-    expect(
-      containerCodes(first).toList(),
-      ['A0210S', 'A0207S'],
-    );
+    expect(containerCodes(first).toList(), ['A0210S', 'A0207S']);
     first.dispose();
 
     final restored = ProviderContainer(

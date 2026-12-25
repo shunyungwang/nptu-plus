@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
+import 'package:nptu_campus/app/student_data_providers.dart';
 import 'package:nptu_campus/core/theme/app_colors.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
 import 'package:nptu_campus/data/datasources/rwd_student_api.dart';
 import 'package:nptu_campus/domain/entities/semester_table.dart';
 import 'package:nptu_campus/features/grades/grades_page.dart';
-import 'package:nptu_campus/features/student_data_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _summary = '學業平均：0.00  已取得累計學分：0    操行成績：0';
@@ -95,7 +95,9 @@ Future<void> _pumpGrades(WidgetTester tester, String summary) async {
     ProviderScope(
       overrides: [
         // 直接用假的 Dio 建 RwdStudentApi，驗證真實的解析邏輯。
-        studentDataApiProvider.overrideWithValue(RwdStudentApi(_fakeDio(summary))),
+        studentDataApiProvider.overrideWithValue(
+          RwdStudentApi(_fakeDio(summary)),
+        ),
       ],
       child: const MaterialApp(home: GradesPage()),
     ),

@@ -1,12 +1,11 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
-import 'package:nptu_campus/core/network/providers.dart';
-import 'package:nptu_campus/data/datasources/webforms_portal_api.dart';
+import 'package:nptu_campus/data/contracts/portal_api.dart';
+import 'package:nptu_campus/domain/entities/portal.dart';
 import 'package:nptu_campus/features/portal/portal_page.dart';
 import 'package:nptu_campus/features/portal/portal_quick_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,9 +16,7 @@ const _entry = PortalMenuEntry(
   url: 'https://webap.nptu.edu.tw/Web/A02/A0207SPage.aspx',
 );
 
-class _FakePortalApi extends WebFormsPortalApi {
-  _FakePortalApi() : super(Dio());
-
+class _FakePortalApi implements PortalApi {
   @override
   Future<bool> isLoggedIn() async => true;
 
@@ -42,6 +39,10 @@ class _FakePortalApi extends WebFormsPortalApi {
       ),
     ],
   );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} 未實作');
 }
 
 Future<SharedPreferences> _pump(

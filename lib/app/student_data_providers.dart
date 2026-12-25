@@ -1,8 +1,6 @@
-/// Shared remote data providers used by the student feature screens.
+/// 全域資料 Provider：學生資料、請假、獎懲、公告、活動、行事曆與課程查詢。
 ///
-/// 資料來源只有一個：RWD 校務 JSON API（rwdapp.nptu.edu.tw/api）。
-///
-/// 每個資料 Provider 都 `watch` [sessionGenerationProvider] 與
+/// 每個帳號相關 Provider 都 `watch` [sessionGenerationProvider] 與
 /// [currentAccountProvider]：
 /// - 換帳號時世代 +1 → 舊快取立刻作廢，不會把 A 的課表／成績留在畫面上。
 /// - 舊帳號晚到的回應只會寫回已被丟棄的舊 Provider 實例，無法覆蓋新帳號資料。
@@ -10,27 +8,38 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app/providers.dart';
-import '../core/demo/demo_data.dart';
 import '../core/demo/demo_mode.dart';
 import '../core/network/providers.dart';
+import '../data/contracts/activity_api.dart';
+import '../data/contracts/calendar_api.dart';
+import '../data/contracts/course_search_api.dart';
+import '../data/contracts/leave_api.dart';
+import '../data/contracts/news_api.dart';
+import '../data/contracts/record_api.dart';
+import '../data/contracts/student_data_api.dart';
 import '../data/datasources/nptu_activity_api.dart';
 import '../data/datasources/nptu_calendar_api.dart';
 import '../data/datasources/nptu_news_api.dart';
-import '../data/datasources/rwd_course_search_api.dart';
-import '../data/datasources/webforms_course_search_api.dart';
-import '../data/datasources/webforms_student_photo_api.dart';
 import '../data/datasources/rwd_leave_api.dart';
 import '../data/datasources/rwd_record_api.dart';
-import '../domain/entities/course_selection.dart';
 import '../data/datasources/rwd_student_api.dart';
-import '../data/datasources/student_data_api.dart';
+import '../data/datasources/webforms_course_search_api.dart';
+import '../data/datasources/webforms_student_photo_api.dart';
+import '../data/demo/demo_course_search_api.dart';
+import '../data/demo/demo_leave_api.dart';
+import '../data/demo/demo_record_api.dart';
+import '../data/demo/demo_student_api.dart';
+import '../domain/entities/course_search.dart';
+import '../domain/entities/course_selection.dart';
+import '../domain/entities/leave.dart';
+import '../domain/entities/student_record.dart';
+import 'providers.dart';
 
 /// 學生照片（webap A0207S 的 `imgSTD_PIC`）。
 ///
 /// 只有在校務入口已有 `.PaAuth` Session 時才載入成功；否則回傳 null，
 /// 由 UI 顯示預設頭像。照片僅存在記憶體，換帳號時隨 Provider 作廢。
-final studentPhotoApiProvider = Provider<WebFormsStudentPhotoApi>(
+final _studentPhotoApiProvider = Provider<WebFormsStudentPhotoApi>(
   (ref) => WebFormsStudentPhotoApi(ref.watch(webFormsDioProvider)),
 );
 
@@ -46,12 +55,12 @@ final studentDataApiProvider = Provider<StudentDataApi>((ref) {
     ref.watch(dioProvider),
     onSessionExpired: () =>
         ref.read(authStatusProvider.notifier).sessionExpired(),
-    loadPhoto: ref.watch(studentPhotoApiProvider).load,
+    loadPhoto: ref.watch(_studentPhotoApiProvider).load,
   );
 });
 
 /// 請假 API（RWD）。
-final leaveDataApiProvider = Provider<RwdLeaveApi>((ref) {
+final leaveDataApiProvider = Provider<LeaveApi>((ref) {
   _watchSession(ref);
   if (ref.watch(demoModeProvider)) return DemoLeaveApi();
   return RwdLeaveApi(
@@ -62,7 +71,7 @@ final leaveDataApiProvider = Provider<RwdLeaveApi>((ref) {
 });
 
 /// 個人紀錄 API（獎懲、學習預警）。
-final recordDataApiProvider = Provider<RwdRecordApi>((ref) {
+final recordDataApiProvider = Provider<RecordApi>((ref) {
   _watchSession(ref);
   if (ref.watch(demoModeProvider)) return DemoRecordApi();
   return RwdRecordApi(
@@ -90,20 +99,18 @@ final learningAlertProvider = FutureProvider.family<StudentRecordData, String?>(
 );
 
 /// 學校公開公告（爬取公開網站，不需要校務 Session）。
-final newsApiProvider = Provider<NptuNewsApi>((ref) => NptuNewsApi());
+final newsApiProvider = Provider<NewsApi>((ref) => NptuNewsApi());
 
 /// 校內活動報名（公開列表，不需要校務 Session）。
-final activityApiProvider = Provider<NptuActivityApi>(
-  (ref) => NptuActivityApi(),
-);
+final activityApiProvider = Provider<ActivityApi>((ref) => NptuActivityApi());
 
 /// 課務組學年行事曆（公開頁面，不需要校務 Session）。
-final calendarApiProvider = Provider<NptuCalendarApi>(
-  (ref) => NptuCalendarApi(),
-);
+final calendarApiProvider = Provider<CalendarApi>((ref) => NptuCalendarApi());
 
 final announcementsProvider = FutureProvider((ref) async {
-  if (ref.watch(demoModeProvider)) return demoAnnouncements;
+  if (ref.watch(demoModeProvider)) {
+    return ref.watch(studentDataApiProvider).announcements();
+  }
   final page = await ref.watch(newsApiProvider).fetch();
   return page.items.map((item) => item.toMap()).toList();
 });
@@ -150,7 +157,7 @@ final leavePageProvider = FutureProvider<RwdLeaveData>((ref) {
 /// 課程查詢 API：校務行政系統「公開資訊」的 A0428S 各種課表查詢（訪客，不需登入）。
 ///
 /// 訪客 Session 與學生帳號無關，所以不隨帳號切換重建，查詢結果也能沿用。
-final courseSearchApiProvider = Provider<RwdCourseSearchApi>((ref) {
+final courseSearchApiProvider = Provider<CourseSearchApi>((ref) {
   if (ref.watch(demoModeProvider)) return DemoCourseSearchApi();
   return WebFormsCourseSearchApi();
 });

@@ -8,7 +8,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
-import '../../data/datasources/webforms_portal_api.dart';
+import '../../domain/entities/portal.dart';
 import 'portal_quick_access.dart';
 
 /// 依分類名稱挑一個意義相近的圖示。

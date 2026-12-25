@@ -8,7 +8,7 @@
 /// 4. 把變數名拆成英文單字後逐字翻成中文
 library;
 
-import '../../core/utils/period_format.dart';
+import 'period_format.dart';
 
 /// 一律以本表為準的欄位（頁面上抓到的標籤不可靠或會重複）。
 const Map<String, String> kForcedFieldLabels = {

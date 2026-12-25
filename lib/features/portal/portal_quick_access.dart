@@ -9,7 +9,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
-import '../../data/datasources/webforms_portal_api.dart';
+import '../../domain/entities/portal.dart';
 
 String _entryKey(PortalMenuEntry entry) =>
     entry.code.isNotEmpty ? entry.code : entry.url;

@@ -19,23 +19,22 @@ import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
 import '../../core/constants/app_constants.dart';
-import '../../core/network/webforms_client.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/api_error_mapper.dart';
+import '../../core/network/webforms_client.dart';
 import '../../core/utils/period_format.dart';
+import '../../domain/entities/course_search.dart';
 import '../../domain/entities/semester_table.dart';
+import '../contracts/course_search_api.dart';
 import '../parsers/webforms_parsers.dart';
-import 'rwd_course_search_api.dart';
 
 const String _entryPath = '/Web/Secure/default.aspx';
 const String _menuPath = '/Web/Message/MenuTree.aspx';
 const String _pagePath = '/Web/A04/A0428S3Page.aspx';
 const String _form = 'A0425Q3';
 
-class WebFormsCourseSearchApi extends RwdCourseSearchApi {
-  WebFormsCourseSearchApi({Dio? dio})
-    : _http = dio ?? _buildDio(),
-      super(Dio());
+class WebFormsCourseSearchApi with CourseSearchBase implements CourseSearchApi {
+  WebFormsCourseSearchApi({Dio? dio}) : _http = dio ?? _buildDio();
 
   final Dio _http;
 

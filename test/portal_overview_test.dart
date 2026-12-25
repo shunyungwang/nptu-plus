@@ -3,15 +3,16 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nptu_campus/app/providers.dart';
-import 'package:nptu_campus/core/network/providers.dart';
 import 'package:nptu_campus/core/theme/app_theme.dart';
+import 'package:nptu_campus/data/contracts/module_api.dart';
 import 'package:nptu_campus/data/datasources/webforms_module_api.dart';
 import 'package:nptu_campus/data/datasources/webforms_portal_api.dart';
+import 'package:nptu_campus/domain/entities/module.dart';
+import 'package:nptu_campus/domain/entities/portal.dart';
 import 'package:nptu_campus/features/portal/portal_module_page.dart';
 import 'package:nptu_campus/features/portal/portal_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -133,8 +134,8 @@ void main() {
   });
 }
 
-class _RecordingApi extends WebFormsModuleApi {
-  _RecordingApi(this.html) : super(Dio());
+class _RecordingApi implements ModuleApi {
+  _RecordingApi(this.html);
 
   final String html;
   ModulePage? page;

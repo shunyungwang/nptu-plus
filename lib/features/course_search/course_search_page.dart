@@ -13,14 +13,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../app/student_data_providers.dart';
 import '../../core/errors/failures.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_surfaces.dart';
-import '../../data/datasources/rwd_course_search_api.dart';
+import '../../domain/entities/course_search.dart';
 import '../../domain/entities/semester_table.dart';
 import '../shell/app_back_button.dart';
-import '../student_data_providers.dart';
 
 part 'course_search_widgets.dart';
 

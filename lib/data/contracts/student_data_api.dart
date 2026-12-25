@@ -1,6 +1,6 @@
-﻿/// 學生資料來源的共同介面。
+/// 學生資料來源的共同介面。
 ///
-/// 唯一實作是 [RwdStudentApi]：ASP.NET WebForms 校務系統（HTML 解析）。
+/// 正式版由 [RwdStudentApi] 實作；測試模式由 DemoStudentApi 實作。
 ///
 /// UI 只依賴這個介面，不直接接觸任何 HTTP 或 HTML。
 library;
