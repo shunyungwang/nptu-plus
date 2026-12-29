@@ -10,14 +10,14 @@
 | 專案 | NPTU+ 校務系統 App（國立屏東大學） |
 | Flutter / Dart | Flutter 3.47.5 stable / Dart 3.13.4（`pubspec.yaml` 要求 `sdk: ^3.13.4`） |
 | 平台 | Android（`tw.edu.nptu.campus`），直向 |
-| 目前版本 | `2.0.0+9`（最新 Release：v2.0.0） |
+| 目前版本 | `2.0.1+10`（最新 Release：v2.0.1） |
 | Repo | https://github.com/shunyungwang/nptu-plus.git（branch `main`，`gh` 已登入 `shunyungwang`） |
 | 開發者 | Shunyung Wang（王舜永） |
 | 回覆語言 | 繁體中文、簡短 |
 
 版本號要同時改這三個地方：
 
-- `pubspec.yaml` → `version: 2.0.0+9`
+- `pubspec.yaml` → `version: 2.0.1+10`
 - `lib/features/settings/settings_page.dart` → 設定的版本文字
 - 版本規則：`+數字` 是 Android versionCode，每次發布必須 +1；舊 Release 不可修改或刪除。
 
@@ -217,6 +217,7 @@ gh release list --limit 6
 | 1.1.3 | `5e0dd22` + `b7fc7bf` | 快速存取修正站台網址、新增編輯排序按鈕 |
 | 1.1.4 | `de822c8` + `0cf4791` + `18d11d2` + `68d4380` + `0640ea5` + `5e6c1a1` + `22549d3` + `3fec226` + `c3bde09` + `00a54ec` | 成績頁顯示學業平均／累計學分／操行成績（單列三欄置中）、成績依分數著色（碩士課 70、大學部課 60）、修正快速存取拖曳背景、測試模式 BFBZ001 成績改 59、成績列加上課程類別與必選修、新增測試帳號（test/test 大學部、test1/test1 碩士班） |
 | 2.0.0 | `9446ade` | 架構優化：純資料型別搬 domain、統一 contracts 介面、demo 與 API 介面化、解除 core→data、Provider 與欄位對照搬 app／core、feature／測試 import 清理；版本 2.0.0+9 |
+| 2.0.1 | `7045954` | 修正成績摘要卡「已取得累計學分」被截斷的問題（改為縮小字級顯示完整標籤）；版本 2.0.1+10 |
 
 
 ## 8. 已知未套用／可延伸的功能

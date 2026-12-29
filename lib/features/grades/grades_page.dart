@@ -263,12 +263,15 @@ class _GradeSummaryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    entries[index].$1,
-                    style: labelStyle,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  // 標籤較長（例如「已取得累計學分」）時縮小字級，不截斷。
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      entries[index].$1,
+                      style: labelStyle,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
